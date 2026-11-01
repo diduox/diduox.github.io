@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+
+
+<html theme="dark" showBanner="true" hasBanner="false" > 
+<link href="https://cdn.staticfile.org/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet">
+<link href="https://cdn.staticfile.org/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet">
+<link href="https://cdn.staticfile.org/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet">
+<script src="/js/color.global.min.js" ></script>
+<script src="/js/load-settings.js" ></script>
+<!-- 数学公式渲染（KaTeX 自动识别 $...$ 和 $$...$$） -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {
+    delimiters: [
+      {left: '$$', right: '$$', display: true},
+      {left: '\\[', right: '\\]', display: true},
+      {left: '$', right: '$', display: false},
+      {left: '\\(', right: '\\)', display: false}
+    ]
+  });"></script>
+
+<head>
+  <meta charset="utf-8">
+  
+  
+  
+
+  
+  <title>Isabelle2CPP：从爆栈问题到递归转循环的一周实验 | 超级迪多的博客</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+  <link rel="preload" href="/css/fonts/Roboto-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+  <link rel="preload" href="/css/fonts/Roboto-Bold.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+
+  <meta name="description" content="一、我们现在面临一个显而易见的问题这么说吧 我们现在面临一个显而易见的问题 就是Isabelle2CPP产生的程序很容易爆栈 因为Isabelle2CPP的转换为了保证Isabelle的语义，所以会进行很多递归调用。 而CPP自己又不像GO那样有普通调用栈自动扩容我们应该怎么办？ 这是接下来我的问题这是接下来我的问题：  我的问题是不是真实存在的？也许这个爆栈问题只是我的程序没有写好，或者是一个可">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Isabelle2CPP：从爆栈问题到递归转循环的一周实验">
+<meta property="og:url" content="https://diduox.github.io/2026/11/01/Isabelle2CPP-stack-safe-code-generation/index.html">
+<meta property="og:site_name" content="超级迪多的博客">
+<meta property="og:description" content="一、我们现在面临一个显而易见的问题这么说吧 我们现在面临一个显而易见的问题 就是Isabelle2CPP产生的程序很容易爆栈 因为Isabelle2CPP的转换为了保证Isabelle的语义，所以会进行很多递归调用。 而CPP自己又不像GO那样有普通调用栈自动扩容我们应该怎么办？ 这是接下来我的问题这是接下来我的问题：  我的问题是不是真实存在的？也许这个爆栈问题只是我的程序没有写好，或者是一个可">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-11-01T12:41:11.000Z">
+<meta property="article:modified_time" content="2026-11-01T12:42:35.697Z">
+<meta property="article:author" content="迪多">
+<meta property="article:tag" content="Isabelle">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="代码生成">
+<meta name="twitter:card" content="summary">
+  
+    <link rel="alternate" href="/atom.xml" title="超级迪多的博客" type="application/atom+xml">
+  
+  
+    <link rel="icon" media="(prefers-color-scheme: light)" href="/images/favicon-light-32.png" sizes="32x32">
+    <link rel="icon" media="(prefers-color-scheme: light)" href="/images/favicon-light-128.png" sizes="128x128">
+    <link rel="icon" media="(prefers-color-scheme: light)" href="/images/favicon-light-180.png" sizes="180x180">
+    <link rel="icon" media="(prefers-color-scheme: light)" href="/images/favicon-light-192.png" sizes="192x192">
+    <link rel="icon" media="(prefers-color-scheme: dark)" href="/images/favicon-dark-32.png" sizes="32x32">
+    <link rel="icon" media="(prefers-color-scheme: dark)" href="/images/favicon-dark-128.png" sizes="128x128">
+    <link rel="icon" media="(prefers-color-scheme: dark)" href="/images/favicon-dark-180.png" sizes="180x180">
+    <link rel="icon" media="(prefers-color-scheme: dark)" href="/images/favicon-dark-192.png" sizes="192x192">
+  
+  
+  
+<link rel="stylesheet" href="/css/style.css">
+
+<meta name="generator" content="Hexo 7.3.0"></head>
+
+<body>
+  
+   
+  <div id="main-grid" class="  ">
+    <div id="nav" class=""  >
+      <navbar id="navbar">
+  <nav id="title-nav">
+    <a href="/">
+      <div id="vivia-logo">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+      <div>超级迪多的博客 </div>
+    </a>
+  </nav>
+  <nav id="main-nav">
+    
+      <a class="main-nav-link" href="/">Home</a>
+    
+      <a class="main-nav-link" href="/archives">Archives</a>
+    
+      <a class="main-nav-link" href="/about">About</a>
+    
+  </nav>
+  <nav id="sub-nav">
+    <a id="theme-btn" class="nav-icon">
+      <span class="light-mode-icon"><svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20"><path d="M438.5-829.913v-48q0-17.452 11.963-29.476 11.964-12.024 29.326-12.024 17.363 0 29.537 12.024t12.174 29.476v48q0 17.452-11.963 29.476-11.964 12.024-29.326 12.024-17.363 0-29.537-12.024T438.5-829.913Zm0 747.826v-48q0-17.452 11.963-29.476 11.964-12.024 29.326-12.024 17.363 0 29.537 12.024t12.174 29.476v48q0 17.452-11.963 29.476-11.964 12.024-29.326 12.024-17.363 0-29.537-12.024T438.5-82.087ZM877.913-438.5h-48q-17.452 0-29.476-11.963-12.024-11.964-12.024-29.326 0-17.363 12.024-29.537t29.476-12.174h48q17.452 0 29.476 11.963 12.024 11.964 12.024 29.326 0 17.363-12.024 29.537T877.913-438.5Zm-747.826 0h-48q-17.452 0-29.476-11.963-12.024-11.964-12.024-29.326 0-17.363 12.024-29.537T82.087-521.5h48q17.452 0 29.476 11.963 12.024 11.964 12.024 29.326 0 17.363-12.024 29.537T130.087-438.5Zm660.174-290.87-34.239 32q-12.913 12.674-29.565 12.174-16.653-.5-29.327-13.174-12.674-12.673-12.554-28.826.12-16.152 12.794-28.826l33-35q12.913-12.674 30.454-12.674t30.163 12.847q12.709 12.846 12.328 30.826-.38 17.98-13.054 30.653ZM262.63-203.978l-32 34q-12.913 12.674-30.454 12.674t-30.163-12.847q-12.709-12.846-12.328-30.826.38-17.98 13.054-30.653l33.239-31q12.913-12.674 29.565-12.174 16.653.5 29.327 13.174 12.674 12.673 12.554 28.826-.12 16.152-12.794 28.826Zm466.74 33.239-32-33.239q-12.674-12.913-12.174-29.565.5-16.653 13.174-29.327 12.673-12.674 28.826-13.054 16.152-.38 28.826 12.294l35 33q12.674 12.913 12.674 30.454t-12.847 30.163q-12.846 12.709-30.826 12.328-17.98-.38-30.653-13.054ZM203.978-697.37l-34-33q-12.674-12.913-13.174-29.945-.5-17.033 12.174-29.707t31.326-13.293q18.653-.62 31.326 13.054l32 34.239q11.674 12.913 11.174 29.565-.5 16.653-13.174 29.327-12.673 12.674-28.826 12.554-16.152-.12-28.826-12.794ZM480-240q-100 0-170-70t-70-170q0-100 70-170t170-70q100 0 170 70t70 170q0 100-70 170t-170 70Zm-.247-82q65.703 0 111.475-46.272Q637-414.544 637-480.247t-45.525-111.228Q545.95-637 480.247-637t-111.475 45.525Q323-545.95 323-480.247t45.525 111.975Q414.05-322 479.753-322ZM481-481Z"/></svg></span>
+      <span class="dark-mode-icon"><svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20"><path d="M480.239-116.413q-152.63 0-258.228-105.478Q116.413-327.37 116.413-480q0-130.935 77.739-227.435t206.304-125.043q43.022-9.631 63.87 10.869t3.478 62.805q-8.891 22.043-14.315 44.463-5.424 22.42-5.424 46.689 0 91.694 64.326 155.879 64.325 64.186 156.218 64.186 24.369 0 46.978-4.946 22.609-4.945 44.413-14.076 42.826-17.369 62.967 1.142 20.142 18.511 10.511 61.054Q807.174-280 712.63-198.206q-94.543 81.793-232.391 81.793Zm0-95q79.783 0 143.337-40.217 63.554-40.218 95.793-108.283-15.608 4.044-31.097 5.326-15.49 1.283-31.859.805-123.706-4.066-210.777-90.539-87.071-86.473-91.614-212.092-.24-16.369.923-31.978 1.164-15.609 5.446-30.978-67.826 32.478-108.282 96.152Q211.652-559.543 211.652-480q0 111.929 78.329 190.258 78.329 78.329 190.258 78.329ZM466.13-465.891Z"/></svg></span>
+    </a>
+    
+      <a id="nav-rss-link" class="nav-icon mobile-hide" href="/atom.xml" title="RSS 订阅">
+        <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20"><path d="M198-120q-25.846 0-44.23-18.384-18.384-18.385-18.384-44.23 0-25.846 18.384-44.23 18.384-18.385 44.23-18.385 25.846 0 44.23 18.385 18.384 18.384 18.384 44.23 0 25.845-18.384 44.23Q223.846-120 198-120Zm538.385 0q-18.846 0-32.923-13.769-14.076-13.769-15.922-33.23-8.692-100.616-51.077-188.654-42.385-88.039-109.885-155.539-67.5-67.501-155.539-109.885Q283-663.462 182.385-672.154q-19.461-1.846-33.23-16.23-13.769-14.385-13.769-33.846t14.076-32.922q14.077-13.461 32.923-12.23 120.076 8.692 226.038 58.768 105.961 50.077 185.73 129.846 79.769 79.769 129.846 185.731 50.077 105.961 58.769 226.038 1.231 18.846-12.538 32.922Q756.461-120 736.385-120Zm-252 0q-18.231 0-32.423-13.461t-18.653-33.538Q418.155-264.23 348.886-333.5q-69.27-69.27-166.501-84.423-20.077-4.462-33.538-18.961-13.461-14.5-13.461-33.346 0-19.076 13.884-33.23 13.884-14.153 33.115-10.922 136.769 15.384 234.384 112.999 97.615 97.615 112.999 234.384 3.231 19.23-10.538 33.115Q505.461-120 484.385-120Z"/></svg>
+      </a>
+    
+    <div id="nav-menu-btn" class="nav-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20"><path d="M177.37-252.282q-17.453 0-29.477-11.964-12.024-11.963-12.024-29.326t12.024-29.537q12.024-12.174 29.477-12.174h605.26q17.453 0 29.477 11.964 12.024 11.963 12.024 29.326t-12.024 29.537q-12.024 12.174-29.477 12.174H177.37Zm0-186.218q-17.453 0-29.477-11.963-12.024-11.964-12.024-29.326 0-17.363 12.024-29.537T177.37-521.5h605.26q17.453 0 29.477 11.963 12.024 11.964 12.024 29.326 0 17.363-12.024 29.537T782.63-438.5H177.37Zm0-186.217q-17.453 0-29.477-11.964-12.024-11.963-12.024-29.326t12.024-29.537q12.024-12.174 29.477-12.174h605.26q17.453 0 29.477 11.964 12.024 11.963 12.024 29.326t-12.024 29.537q-12.024 12.174-29.477 12.174H177.37Z"/></svg>
+    </div>
+  </nav>
+</navbar>
+<div id="nav-dropdown" class="hidden">
+  <div id="dropdown-link-list">
+    
+      <a class="nav-dropdown-link" href="/">Home</a>
+    
+      <a class="nav-dropdown-link" href="/archives">Archives</a>
+    
+      <a class="nav-dropdown-link" href="/about">About</a>
+    
+    
+      <a class="nav-dropdown-link" href="/atom.xml" title="RSS 订阅">RSS</a>
+     
+    </div>
+</div>
+<script>
+  let dropdownBtn = document.getElementById("nav-menu-btn");
+  let dropdownEle = document.getElementById("nav-dropdown");
+  dropdownBtn.onclick = function() {
+    dropdownEle.classList.toggle("hidden");
+  }
+</script>
+    </div>
+    <div id="sidebar-wrapper">
+      <sidebar id="sidebar">
+  
+    <div class="widget-wrap">
+  <div class="info-card">
+    <div class="avatar">
+      
+        <image src=/images/avatar.jpg></image>
+      
+      <div class="img-dim"></div>
+    </div>
+    <div class="info">
+      <div class="username">迪多 </div>
+      <div class="dot"></div>
+      <div class="subtitle">枝江月亮，将我照亮；<br>枝江太阳，暖我心房。 </div>
+      <div class="link-list">
+        
+          <a class="link-btn" target="_blank" rel="noopener" href="https://twitter.com" title="Twitter"><i class="fa-brands fa-twitter"></i></a>
+        
+          <a class="link-btn" target="_blank" rel="noopener" href="https://store.steampowered.com" title="Steam"><i class="fa-brands fa-steam"></i></a>
+        
+          <a class="link-btn" target="_blank" rel="noopener" href="https://github.com" title="GitHub"><i class="fa-brands fa-github"></i></a>
+         
+      </div>  
+    </div>
+  </div>
+</div>
+
+  
+    
+  <div class="widget-wrap">
+    <div class="widget">
+      <h3 class="widget-title">最新文章</h3>
+      <ul>
+        
+          <a class="recent-link" href="/2026/11/01/Isabelle2CPP-stack-safe-code-generation/" title="Isabelle2CPP：从爆栈问题到递归转循环的一周实验" >
+            <div class="recent-link-text">
+              Isabelle2CPP：从爆栈问题到递归转循环的一周实验
+            </div>
+          </a>
+        
+          <a class="recent-link" href="/2026/09/08/2019-01-%E4%B8%AD%E6%96%87%E5%88%86%E8%AF%8D%E5%8D%81%E5%B9%B4%E5%8F%88%E5%9B%9E%E9%A1%BE2007-2017/" title="中文分词十年又回顾: 2007-2017" >
+            <div class="recent-link-text">
+              中文分词十年又回顾: 2007-2017
+            </div>
+          </a>
+        
+          <a class="recent-link" href="/2026/09/08/2024-05-ChatIE%20Zero-Shot%20Information%20Extraction%20via%20Chatting%20with%20ChatGPT/" title="ChatIE: Zero-Shot Information Extraction via Chatting with ChatGPT" >
+            <div class="recent-link-text">
+              ChatIE: Zero-Shot Information Extraction via Chatting with ChatGPT
+            </div>
+          </a>
+        
+          <a class="recent-link" href="/2026/09/08/2023-05-Aligning%20Instruction%20Tasks%20Unlocks%20Large%20Language%20Models%20%20as%20Zero-Shot%20Relation%20Extractors/" title="Aligning Instruction Tasks Unlocks Large Language Models as Zero-Shot Relation Extractors" >
+            <div class="recent-link-text">
+              Aligning Instruction Tasks Unlocks Large Language Models as Zero-Shot Relation Extractors
+            </div>
+          </a>
+        
+          <a class="recent-link" href="/2026/09/08/2025-08-Large%20Language%20Models%20Meet%20NLP%20A%20Survey/" title="Large Language Models Meet NLP: A Survey" >
+            <div class="recent-link-text">
+              Large Language Models Meet NLP: A Survey
+            </div>
+          </a>
+        
+      </ul>
+    </div>
+  </div>
+
+  
+  <div class="sticky">
+    
+      
+
+
+  <div class="widget-wrap">
+    <div class="widget">
+      <h3 class="widget-title">分类</h3>
+      <div class="category-box">
+            <a class="category-link" href="/categories/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">
+                学习笔记
+                <div class="category-count">30</div>
+            </a>
+        
+            <a class="category-link" href="/categories/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/">
+                个人博客
+                <div class="category-count">1</div>
+            </a>
+        
+            <a class="category-link" href="/categories/%E8%AE%BA%E6%96%87%E6%89%B9%E5%88%A4/">
+                论文批判
+                <div class="category-count">1</div>
+            </a>
+        
+            <a class="category-link" href="/categories/%E7%95%99%E6%A1%A3/">
+                留档
+                <div class="category-count">1</div>
+            </a>
+        
+            <a class="category-link" href="/categories/NLP/">
+                NLP
+                <div class="category-count">11</div>
+            </a>
+        </div>
+    </div>
+  </div>
+
+
+    
+      
+  <div class="widget-wrap">
+    <div class="widget">
+      <h3 class="widget-title">标签</h3>
+      <ul class="widget-tag-list" itemprop="keywords"><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/AC%E8%87%AA%E5%8A%A8%E6%9C%BA/" rel="tag">AC自动机</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/Agent/" rel="tag">Agent</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/C/" rel="tag">C++</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/Isabelle/" rel="tag">Isabelle</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/NLP/" rel="tag">NLP</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/PMI/" rel="tag">PMI</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/Self-Instruct/" rel="tag">Self-Instruct</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/Transformer/" rel="tag">Transformer</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/agent/" rel="tag">agent</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%B8%AD%E6%96%87%E5%88%86%E8%AF%8D/" rel="tag">中文分词</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%BA%8B%E4%BB%B6%E6%8A%BD%E5%8F%96/" rel="tag">事件抽取</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%BB%A3%E7%A0%81%E7%94%9F%E6%88%90/" rel="tag">代码生成</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%BD%8E%E8%B5%84%E6%BA%90%E5%AD%A6%E4%B9%A0/" rel="tag">低资源学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%BF%A1%E6%81%AF%E6%8A%BD%E5%8F%96/" rel="tag">信息抽取</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%85%A8%E8%AF%8D%E6%8E%A9%E7%A0%81/" rel="tag">全词掩码</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%85%B3%E7%B3%BB%E6%8A%BD%E5%8F%96/" rel="tag">关系抽取</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%90%88%E6%88%90%E6%95%B0%E6%8D%AE/" rel="tag">合成数据</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%91%BD%E5%90%8D%E5%AE%9E%E4%BD%93%E8%AF%86%E5%88%AB/" rel="tag">命名实体识别</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B/" rel="tag">大语言模型</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%AD%97%E7%AC%A6%E7%BA%A7%E5%BB%BA%E6%A8%A1/" rel="tag">字符级建模</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%80%9D%E7%BB%B4%E9%93%BE/" rel="tag">思维链</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%8C%87%E4%BB%A4%E5%BE%AE%E8%B0%83/" rel="tag">指令微调</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%97%A0%E5%88%86%E8%AF%8D%E5%99%A8/" rel="tag">无分词器</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" rel="tag">机器学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E4%B8%8A%E4%B8%8B%E6%96%87%E5%AD%A6%E4%B9%A0/" rel="tag">检索增强上下文学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%B5%8B%E8%AF%95/" rel="tag">测试</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/" rel="tag">深度学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%B8%90%E8%BF%9B%E5%BC%8F%E8%AE%AD%E7%BB%83/" rel="tag">渐进式训练</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E7%94%9F%E7%89%A9%E5%8C%BB%E5%AD%A6NLP/" rel="tag">生物医学NLP</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1/" rel="tag">知识图谱</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1%E8%A1%A5%E5%85%A8/" rel="tag">知识图谱补全</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E7%BB%BC%E8%BF%B0/" rel="tag">综述</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E8%87%AA%E6%88%91%E5%AF%B9%E9%BD%90/" rel="tag">自我对齐</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E9%9B%B6%E6%A0%B7%E6%9C%AC%E5%AD%A6%E4%B9%A0/" rel="tag">零样本学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E9%A2%84%E8%AE%AD%E7%BB%83/" rel="tag">预训练</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E9%A2%86%E5%9F%9F%E9%A2%84%E8%AE%AD%E7%BB%83/" rel="tag">领域预训练</a></li></ul>
+    </div>
+  </div>
+
+
+    
+  </div>
+</sidebar>
+    </div>
+    <div id="content-body">
+       
+
+
+<article id="post-Isabelle2CPP-stack-safe-code-generation" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  
+    
+   
+  <div class="article-inner">
+    <div class="article-main">
+      <header class="article-header">
+        
+<div class="main-title-bar">
+  <div class="main-title-dot"></div>
+  
+    
+      <h1 class="p-name article-title" itemprop="headline name">
+        Isabelle2CPP：从爆栈问题到递归转循环的一周实验
+      </h1>
+    
+  
+</div>
+
+        <div class='meta-info-bar'>
+          <div class="meta-info">
+  <time class="dt-published" datetime="2026-11-01T12:41:11.000Z" itemprop="datePublished">2026-11-01</time>
+</div>
+          <div class="need-seperator meta-info">
+            <div class="meta-cate-flex">
+  
+    <a class="meta-cate-link" href="/categories/NLP/">NLP</a>><a class="meta-cate-link" href="/categories/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/">个人博客</a>><a class="meta-cate-link" href="/categories/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">学习笔记</a>><a class="meta-cate-link" href="/categories/%E7%95%99%E6%A1%A3/">留档</a>><a class="meta-cate-link" href="/categories/%E8%AE%BA%E6%96%87%E6%89%B9%E5%88%A4/">论文批判</a>
+  
+</div>
+  
+          </div>
+          <div class="wordcount need-seperator meta-info">
+            4.9k 词 
+          </div>
+        </div>
+        
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/C/" rel="tag">C++</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Isabelle/" rel="tag">Isabelle</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E4%BB%A3%E7%A0%81%E7%94%9F%E6%88%90/" rel="tag">代码生成</a></li></ul>
+
+      </header>
+      <div class="e-content article-entry" itemprop="articleBody">
+        
+          <h2 id="一、我们现在面临一个显而易见的问题"><a href="#一、我们现在面临一个显而易见的问题" class="headerlink" title="一、我们现在面临一个显而易见的问题"></a>一、我们现在面临一个显而易见的问题</h2><p>这么说吧 我们现在面临一个显而易见的问题</p>
+<p>就是Isabelle2CPP产生的程序很容易爆栈</p>
+<p>因为Isabelle2CPP的转换为了保证Isabelle的语义，所以会进行很多递归调用。</p>
+<p>而CPP自己又不像GO那样有普通调用栈自动扩容我们应该怎么办？</p>
+<h3 id="这是接下来我的问题"><a href="#这是接下来我的问题" class="headerlink" title="这是接下来我的问题"></a>这是接下来我的问题</h3><p>这是接下来我的问题：</p>
+<ol>
+<li><p>我的问题是不是真实存在的？也许这个爆栈问题只是我的程序没有写好，或者是一个可以绕过的问题呢？就是说也许CPP可以通过修改运行时，使用分段栈、协程或者编译器优化，让我们不用面临这个问题。</p>
+</li>
+<li><p>是不是CPP其实提供了可以在运行时扩展栈的大小的相关机制，只是没有在明面上写出来呢？如果没有提供的话，为什么CPP没有提供相关机制，这个是出于什么相关思想才没这样做的呢？比如什么安全性和效率性的考虑。</p>
+</li>
+<li><p>尾调用优化是什么，是CPP独有的优化方式吗？ </p>
+</li>
+<li><p>GCC -fsplit-stack 可以直接进行动态增长吗？ 分段栈是不是就是说，我们可以像链表那样有无限的栈空间了。</p>
+</li>
+<li><p>什么是rampoline（蹦床技术）和 CPS（Continuation-Passing Style，续延传递风格），就是把栈转成递归吗？这个转换是不是就相当于是在算法上把递归变为循环。如果我们采用这种方式的话，还能不能保证我们原来写的代码的形式化正确性？</p>
+</li>
+<li><p>这个问题是不是属于栈安全代码生成？是不是编译器相关问题，不会已经被研究烂了吧。</p>
+</li>
+<li><p>把递归调用写成显式栈是不是会引入更多的风险？</p>
+</li>
+<li><p>我在Isabelle2CPP的仓库看到了TODO就写着Support recursive function to loop/iteration.，你觉得这个是太难导致做不了，还是没做？</p>
+</li>
+</ol>
+<h2 id="二、根据GPT的回答，我的理解"><a href="#二、根据GPT的回答，我的理解" class="headerlink" title="二、根据GPT的回答，我的理解"></a>二、根据GPT的回答，我的理解</h2><p>根据GPT的回答，我的理解：</p>
+<ol>
+<li>问题真实存在，因为Isabelle的merge代码每次递归只取走一个元素，一个调用必须等待下一层返回，再把取走的元素放到结果前面。导致在实现归并排序中会造成O(n)的调用栈深度。在1e5的长度的数列中，就会导致栈溢出。我设想过一下方法看我们能不能解决这个问题：</li>
+</ol>
+<ul>
+<li><p>增大线程栈：只是推迟边界</p>
+</li>
+<li><p>分段栈：其依赖工具链和调用边界支持。（确实能直接通过测试）</p>
+</li>
+<li><p>尾调用优化：其不能覆盖一般递归，依赖工具链和调用边界支持。（就是说如果Isabelle2CPP生成的是尾递归形式，那么使用GCC，Clang等CPP编译器编译的时候，编译器有可能自动把尾递归转换为循环或者跳转，避免递归不断增加栈帧）对于直接调用自身的尾递归，可以显式改写成循环，不必等待编译器执行尾递归优化。</p>
+</li>
+<li><p>显式状态机：需要转换和正确性论证。（对于一般递归，常见做法就是用“显式状态机 + 放在堆上的显式栈”，自己管理原本由函数调用栈保存的工作。）</p>
+</li>
+<li><p>专门的迭代算法：需要识别算法结构并证明等价。（根据具体算法的特点，直接设计循环实现，不再逐层模拟原来的递归调用和返回。）</p>
+</li>
+</ul>
+<p>这个没用通用性所以不进行考虑。</p>
+<h3 id="防止栈溢出的方法"><a href="#防止栈溢出的方法" class="headerlink" title="防止栈溢出的方法"></a>防止栈溢出的方法</h3><p>所以说，现在普适性的防止栈溢出的两个方法就是: </p>
+<ul>
+<li><p>普通递归 →显式状态机 （我们需要实现一个有明确保证、覆盖实际 HOL 模式且性能合理的转换体系，则需要具体评估，因为显式栈带来了更多的责任）</p>
+</li>
+<li><p>普通递归 → CPS（Continuation-Passing Style） -&gt; 尾调用 -&gt; 尾调用优化（把“计算完成后做什么”明确表示出来，作为参数传递 ）</p>
+</li>
+<li><p>普通递归 → CPS → 蹦床执行</p>
+</li>
+</ul>
+<ol>
+<li><p>标准 C++ 没有统一规定普通调用栈的自动扩容能力，也没有提供可移植的扩容接口。具体实现需要编译器、运行库和平台配合，并处理现有二进制代码的兼容问题。Go 则将 goroutine 栈的自动增长作为配套编译器与运行时提供的能力。</p>
+</li>
+<li><p>在师哥的论文中也提到了这个问题，它们的解决方法是</p>
+</li>
+</ol>
+<ul>
+<li><p>简单的递归转循环，即手动的模拟递归函数的执行，在这一过程中需要处理参数、返回值、局部变量和控制流。</p>
+</li>
+<li><p>将普通的递归（使用CPS）转为尾递归，对于尾递归来说，使用GCC，Clang等CPP编译器编译的时候，编译器可能自动把尾递归转为循环或者跳转，避免递归不断增加栈帧。</p>
+</li>
+</ul>
+<h2 id="三、看看别人是怎么解决这个问题的"><a href="#三、看看别人是怎么解决这个问题的" class="headerlink" title="三、看看别人是怎么解决这个问题的"></a>三、看看别人是怎么解决这个问题的</h2><p>随后我们要进行调研，看看别人是怎么解决这个问题的：</p>
+<p>我们先把这个问题写的大一点：”面向 Isabelle/HOL 到 C++ 的栈安全代码生成”相关工作，判断哪些方法已有成熟研究或实现“</p>
+<p>本质是我们可以使用主动增加栈帧，或者使用动态栈，使得程序运行通过，但是这并没有真正的解决我们要面对的问题。</p>
+<p>所以我们想的最简单也是最直观的方式，就是将递归转为循环，避免调用栈的耗尽。</p>
+<p>经过调研之后，我进行一些总结：</p>
+<p>对于针对特定递归的循环转换，在受限语言子集上可以达成已验证实现。</p>
+<p>即现在只能实现某种递归形态到某个具体目标的转换，目前在Kappelmann的论文中，只提到了可以将[尾递归+一阶参数+代数数据类型]转为while的迭代形式。</p>
+<p>Kappelmann 等把”generalising from tail-recursion to general recursion”明确列为未来工作，也许这是一个造轮子的工作。</p>
+<p>Isabelle2Cpp 2026 论文提到requires manual effort from programmers。</p>
+<h2 id="四、这算不算造轮子？或者说我们在造航母？"><a href="#四、这算不算造轮子？或者说我们在造航母？" class="headerlink" title="四、这算不算造轮子？或者说我们在造航母？"></a>四、这算不算造轮子？或者说我们在造航母？</h2><p>我现在已经迷失了我们做事情的方向，我们最开始要解决的问题是归并排序在数据太多的时候会爆栈的问题。</p>
+<p>于是我们有了两个解决方法：</p>
+<ol>
+<li><p>直接增加栈的大小。（手动指定栈大小或者使用动态栈）</p>
+</li>
+<li><p>优化算法，让其不至于爆栈</p>
+</li>
+</ol>
+<p>爆栈的原因是过多的递归函数调用，所以我们现在想优化递归。</p>
+<p>根据学长和相关资料，我们有两个优化递归的方式。</p>
+<ol>
+<li><p>手动栈，我们自己模拟递归，将栈帧放到堆里面。</p>
+</li>
+<li><p>在不使用手动栈的情况下将递归改为循环：</p>
+</li>
+</ol>
+<p>现在存在的成熟内容是，可以将尾递归转为循环。</p>
+<p>学长想要做的是，将一般递归转为尾递归。</p>
+<p>我现在的思想是，这算不算造轮子？或者说我们在造航母？ </p>
+<p>把一般递归转为循环，或者把一般递归转为尾递归，这是不是需要什么一种数学证明，或者说世界上不可能存在一个通用算法来执行这件事情。</p>
+<p>我们要在这上面做研究是不是只能在一个受限子集下进行研究，而这个受限子集有应该怎么进行选择呢？</p>
+<p>还是说，我们要调转方向，承认这就是Isabelle转换语言的缺点。</p>
+<p>也许我们的问题要变成：</p>
+<p>针对 merge 这类递归构造列表的 HOL 定义，调查并复用已有变换，评估能否自动生成语义等价、栈使用有界且性能合理的 C++。也许我们该做这个？</p>
+<h2 id="五、针对归并排序的递归转换为循环"><a href="#五、针对归并排序的递归转换为循环" class="headerlink" title="五、针对归并排序的递归转换为循环"></a>五、针对归并排序的递归转换为循环</h2><p>我们根据了Isabelle2CPP的原项目，用Python写了个转换器，并且加入了针对于归并排序的递归转换为循环的优化。</p>
+<p>数据管线（以后可以画成数据流图之类的）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">.thy文件 --&gt; export_ast.cpp(我们根据Isabelle2CPP的parse写的程序)--&gt;json格式的AST文件--&gt;generator.py（检查是否支持，如果支持，就生成CPP代码）--&gt; CPP代码</span><br></pre></td></tr></table></figure>
+<p>这个generator.py现在不具备转换一般函数的能力，其是为了我们特定的递归转循环而特化的转化器。</p>
+<p>我们的实验目前针对的是基于规则的转换的Int类型。</p>
+<p>原来的 merge 最深可能递归 O(n) 层；现在它改成循环，不再产生随列表长度增长的递归栈。</p>
+<p>merge_sort 的分半过程仍然递归，所以整个排序的递归深度变成 O(log n)。</p>
+<p>那难道说 我们对这个递归的优化本质上是对一种列表遍历操作的优化？</p>
+<p>你能不能帮我看看这个优化能不能进行一个扩展，还是说只有归并排序的这种列表遍历才能使用？</p>
+<p>BTW，我觉得这么简单的优化不会有人没有想到过吧？ 请你帮我在查阅一下相关资料。</p>
+<p>我看好像论文已有已知函数到STL/循环映射这是不是和我们的重复了？</p>
+<h2 id="六、列表构造递归的循环化"><a href="#六、列表构造递归的循环化" class="headerlink" title="六、列表构造递归的循环化"></a>六、列表构造递归的循环化</h2><p>我现在先明确一下我们的贡献：在Isabelle2CPP的生成管线中，自动识别一类递归定义，并生成具有明确栈空间保证的C++。</p>
+<p>我们优化针对的是列表，针对的是递归返回以后，还要构造结果的执行方式。</p>
+<p>例如：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">merge (x # xs) (y # ys) =</span><br><span class="line">  if x ≤ y</span><br><span class="line">  then x # merge xs (y # ys)</span><br><span class="line">  else y # merge (x # xs) ys</span><br></pre></td></tr></table></figure>
+<p>原程序的执行过程是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">确定本次输出的元素</span><br><span class="line">→递归计算剩余结果</span><br><span class="line">→返回以后，把该元素放到结果前面</span><br></pre></td></tr></table></figure>
+<p>因此，每一次都需要记住”回来之后还要添加哪个元素“，因此积累了调用栈。我们将其改成：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">确定本次输出的元素</span><br><span class="line">→ 立即追加到输出末尾</span><br><span class="line">→ 更新剩余输入</span><br><span class="line">→ 继续循环</span><br></pre></td></tr></table></figure>
+<p>原来留在栈里的结果的构造任务，现在直接落实到最终输出中。</p>
+<p>列表构造递归的循环化，即TMC思想的是一个受限实现。</p>
+<p>我们实现和Isabelle2CPP 2025的TODO很类似，我们的实现是特定递归直接转为迭代。没有尾递归的中间步骤。</p>
+<p>我们能转换的函数定义结构是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">F(当前输入) = 本步产生的有限结果前缀 @ F(剩余输入)</span><br></pre></td></tr></table></figure>
+<h3 id="相关资料与后续扩充"><a href="#相关资料与后续扩充" class="headerlink" title="相关资料与后续扩充"></a>相关资料与后续扩充</h3><p>这一类优化有很多相关资料，待查看:</p>
+<p>Bour、Clément、Scherer，Tail Modulo Cons，2021。</p>
+<p>OCaml 官方 TMC 文档。</p>
+<p>Allain 等，Tail Modulo Cons, OCaml, and Relational Separation Logic，POPL 2025。</p>
+<p>我想以后扩充同一结构片段内的真实函数族：</p>
+<p>扩充有代表性的实例。</p>
+<p>把“何时允许转换”做扎实。</p>
+<p>分开衡量不同优化收益。</p>
+<p>将已有的构造递归消除思想适配到 Isabelle2Cpp，对明确受限的用户定义自动生成循环，并给出语义、终止和栈空间方面的证据。</p>
+<h2 id="七、快排也爆栈了？"><a href="#七、快排也爆栈了？" class="headerlink" title="七、快排也爆栈了？"></a>七、快排也爆栈了？</h2><p>咱们再看一下24轮实验和21轮实验吧，我想请问一下，是不是咱们的快排也爆栈了？</p>
+<p>快速排序的确是因为过多的调用导致了爆栈，10万元素的输入能产生30818层调用栈（也许是有了这么多调用栈，程序就炸掉了）。将栈的大小增加为64MiB，程序就不爆栈了。</p>
+<p>你觉得我们应该通过什么方式解决这个爆栈的问题呢？现在先不考虑显式栈。</p>
+<p>你觉得第22轮的实验能带给你相关启发吗？</p>
+<p>确实有能够改进这个快排的优化方法，也确实优化了很多运行时爆栈的情况，但是面对最刁钻的样例（使快排退化成O（n^2）的有序序列）还是无法通过。</p>
+<p>目前来看，针对快排的递归转迭代已经不能再做通用的优化了。如果继续按照这个方向做下去，就会陷入对特定解的reward hacking。</p>
+<h2 id="八、在TMC优化思路上扩展filter"><a href="#八、在TMC优化思路上扩展filter" class="headerlink" title="八、在TMC优化思路上扩展filter"></a>八、在TMC优化思路上扩展filter</h2><p>第27轮的优化是在第22轮TMC优化思路上的扩展。</p>
+<p>原来的 filter 可以简化为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">filter(p, x # xs) =</span><br><span class="line">  如果 p(x)，返回 x # filter(p, xs)</span><br><span class="line">  否则，返回 filter(p, xs)</span><br></pre></td></tr></table></figure>
+<p>满足条件时，递归返回后还要把X接到结果前面，因此会保留递归栈。</p>
+<p>经过优化后改成：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">结果 = 空列表</span><br><span class="line">循环取出输入的首元素 x：</span><br><span class="line">    如果 p(x)，把 x 追加到结果末尾</span><br><span class="line">返回结果</span><br></pre></td></tr></table></figure>
+<p>原来“先递归、回来再接元素”，变成“边遍历、边构造结果”，元素顺序不变，<code>filter</code> 的递归栈变为常数空间。</p>
+<p>与第22轮相比，第27轮增加了对递归中保持不变的纯谓词参数 p 的支持，所以能够处理这个 filter。它是适用于受限列表形式的 TMC 实现，不是对任意递归都有效。</p>
+<h2 id="九、也许接下来我们要用通用优化缩小栈帧？"><a href="#九、也许接下来我们要用通用优化缩小栈帧？" class="headerlink" title="九、也许接下来我们要用通用优化缩小栈帧？"></a>九、也许接下来我们要用通用优化缩小栈帧？</h2><p>但是<code>quick_sort</code> 的递归，是为了把分出来的组继续排好。</p>
+<p>快排调用下一层之后，当前这一层还有事情没做完，不能直接退出。</p>
+<p>改成循环不能让这些待办事项凭空消失。 我们必须找到一种方法，在保持结果正确的同时，减少需要同时保存的待办事项。</p>
+<p>所以难以优化。</p>
+<p>你觉得我们还能有所改进吗？</p>
+<p>我不是说我们进行某种特定的改进，使得我们用Isabelle2CPP转换之后得快排函数能够通过我们特定的样例。</p>
+<p>而是我们是否还存在一种通用的优化方法，使得我们的程序效率更好，从而能通过这个刁钻的样例。</p>
+<p>还是说我们的优化已经到了极限了，无法通过这个样例就代表这是我们Isabelle2CPP为了保证形式化语义而造成的一种牺牲呢？</p>
+<p>先确认这次崩溃是不是快排主体爆栈，再尝试递归栈帧和对象生命周期的通用优化。不要针对快排写特殊规则，看看能不能在保持语义的前提下让这个样例通过。</p>
+<p>也许接下来我们要用通用优化缩小栈帧？</p>
+
+        
+      </div>
+
+         
+    </div>
+    
+     
+  </div>
+  
+    
+<nav id="article-nav">
+  <a class="article-nav-btn left  disabled "
+     >
+    <i class="fa-solid fa-angle-left"></i>
+    <p class="title-text">
+        
+    </p>
+  </a>
+  <a class="article-nav-btn right "
+    
+      href="/2026/09/08/2019-01-%E4%B8%AD%E6%96%87%E5%88%86%E8%AF%8D%E5%8D%81%E5%B9%B4%E5%8F%88%E5%9B%9E%E9%A1%BE2007-2017/"
+      title="中文分词十年又回顾: 2007-2017"
+     >
+
+    <p class="title-text">
+      
+        中文分词十年又回顾: 2007-2017
+        
+    </p>
+    <i class="fa-solid fa-angle-right"></i>
+  </a>
+</nav>
+
+
+  
+</article>
+
+
+
+
+
+
+    </div>
+    <div id="footer-wrapper">
+      <footer id="footer">
+  
+  <div id="footer-info" class="inner">
+    
+    &copy; 2026 迪多<br>
+    Powered by <a href="https://hexo.io/" target="_blank">Hexo</a> & Theme <a target="_blank" rel="noopener" href="https://github.com/saicaca/hexo-theme-vivia">Vivia</a>
+  </div>
+</footer>
+
+    </div>
+    <div class="back-to-top-wrapper">
+    <button id="back-to-top-btn" class="back-to-top-btn hide" onclick="topFunction()">
+        <i class="fa-solid fa-angle-up"></i>
+    </button>
+</div>
+
+<script>
+    function topFunction() {
+        window.scroll({ top: 0, behavior: 'smooth' });
+    }
+    let btn = document.getElementById('back-to-top-btn');
+    function scrollFunction() {
+        if (document.body.scrollTop > 600 || document.documentElement.scrollTop > 600) {
+            btn.classList.remove('hide')
+        } else {
+            btn.classList.add('hide')
+        }
+    }
+    window.onscroll = function() {
+        scrollFunction();
+    }
+</script>
+
+  </div>
+  <script src="/js/light-dark-switch.js"></script>
+</body>
+</html>
