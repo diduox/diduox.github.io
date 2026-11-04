@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+
+
+<html theme="dark" showBanner="true" hasBanner="false" > 
+<link href="https://cdn.staticfile.org/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet">
+<link href="https://cdn.staticfile.org/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet">
+<link href="https://cdn.staticfile.org/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet">
+<script src="/js/color.global.min.js" ></script>
+<script src="/js/load-settings.js" ></script>
+<!-- 数学公式渲染（KaTeX 自动识别 $...$ 和 $$...$$） -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {
+    delimiters: [
+      {left: '$$', right: '$$', display: true},
+      {left: '\\[', right: '\\]', display: true},
+      {left: '$', right: '$', display: false},
+      {left: '\\(', right: '\\)', display: false}
+    ]
+  });"></script>
+
+<head>
+  <meta charset="utf-8">
+  
+  
+  
+
+  
+  <title>对照 Isabelle2Go：Isabelle2Cangjie 的数据类型和目标语言子集 | 超级迪多的博客</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+  <link rel="preload" href="/css/fonts/Roboto-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+  <link rel="preload" href="/css/fonts/Roboto-Bold.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+
+  <meta name="description" content="我现在考虑用Isabelle2GO这篇论文作为模板，来对应我们Isabelle2cangjie应该有的基本功能。 Isabelle 的树在仓颉里怎么表示？对于Isabelle2GO：技术问题：代数数据类型（ADT）作者的解决方案：使用GO的struct和interface模拟目前我们的Isabelle2Cangjie是使用什么进行模拟的呢？ 目前Isabelle2Cangjie使用仓颉原生的带参数">
+<meta property="og:type" content="article">
+<meta property="og:title" content="对照 Isabelle2Go：Isabelle2Cangjie 的数据类型和目标语言子集">
+<meta property="og:url" content="https://diduox.github.io/2026/11/04/Isabelle2Cangjie-notes-on-Isabelle2Go/index.html">
+<meta property="og:site_name" content="超级迪多的博客">
+<meta property="og:description" content="我现在考虑用Isabelle2GO这篇论文作为模板，来对应我们Isabelle2cangjie应该有的基本功能。 Isabelle 的树在仓颉里怎么表示？对于Isabelle2GO：技术问题：代数数据类型（ADT）作者的解决方案：使用GO的struct和interface模拟目前我们的Isabelle2Cangjie是使用什么进行模拟的呢？ 目前Isabelle2Cangjie使用仓颉原生的带参数">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-11-03T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-04T13:17:47.666Z">
+<meta property="article:author" content="迪多">
+<meta property="article:tag" content="Isabelle">
+<meta property="article:tag" content="代码生成">
+<meta property="article:tag" content="仓颉">
+<meta name="twitter:card" content="summary">
+  
+    <link rel="alternate" href="/atom.xml" title="超级迪多的博客" type="application/atom+xml">
+  
+  
+    <link rel="icon" media="(prefers-color-scheme: light)" href="/images/favicon-light-32.png" sizes="32x32">
+    <link rel="icon" media="(prefers-color-scheme: light)" href="/images/favicon-light-128.png" sizes="128x128">
+    <link rel="icon" media="(prefers-color-scheme: light)" href="/images/favicon-light-180.png" sizes="180x180">
+    <link rel="icon" media="(prefers-color-scheme: light)" href="/images/favicon-light-192.png" sizes="192x192">
+    <link rel="icon" media="(prefers-color-scheme: dark)" href="/images/favicon-dark-32.png" sizes="32x32">
+    <link rel="icon" media="(prefers-color-scheme: dark)" href="/images/favicon-dark-128.png" sizes="128x128">
+    <link rel="icon" media="(prefers-color-scheme: dark)" href="/images/favicon-dark-180.png" sizes="180x180">
+    <link rel="icon" media="(prefers-color-scheme: dark)" href="/images/favicon-dark-192.png" sizes="192x192">
+  
+  
+  
+<link rel="stylesheet" href="/css/style.css">
+
+<meta name="generator" content="Hexo 7.3.0"></head>
+
+<body>
+  
+   
+  <div id="main-grid" class="  ">
+    <div id="nav" class=""  >
+      <navbar id="navbar">
+  <nav id="title-nav">
+    <a href="/">
+      <div id="vivia-logo">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+      <div>超级迪多的博客 </div>
+    </a>
+  </nav>
+  <nav id="main-nav">
+    
+      <a class="main-nav-link" href="/">Home</a>
+    
+      <a class="main-nav-link" href="/archives">Archives</a>
+    
+      <a class="main-nav-link" href="/about">About</a>
+    
+  </nav>
+  <nav id="sub-nav">
+    <a id="theme-btn" class="nav-icon">
+      <span class="light-mode-icon"><svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20"><path d="M438.5-829.913v-48q0-17.452 11.963-29.476 11.964-12.024 29.326-12.024 17.363 0 29.537 12.024t12.174 29.476v48q0 17.452-11.963 29.476-11.964 12.024-29.326 12.024-17.363 0-29.537-12.024T438.5-829.913Zm0 747.826v-48q0-17.452 11.963-29.476 11.964-12.024 29.326-12.024 17.363 0 29.537 12.024t12.174 29.476v48q0 17.452-11.963 29.476-11.964 12.024-29.326 12.024-17.363 0-29.537-12.024T438.5-82.087ZM877.913-438.5h-48q-17.452 0-29.476-11.963-12.024-11.964-12.024-29.326 0-17.363 12.024-29.537t29.476-12.174h48q17.452 0 29.476 11.963 12.024 11.964 12.024 29.326 0 17.363-12.024 29.537T877.913-438.5Zm-747.826 0h-48q-17.452 0-29.476-11.963-12.024-11.964-12.024-29.326 0-17.363 12.024-29.537T82.087-521.5h48q17.452 0 29.476 11.963 12.024 11.964 12.024 29.326 0 17.363-12.024 29.537T130.087-438.5Zm660.174-290.87-34.239 32q-12.913 12.674-29.565 12.174-16.653-.5-29.327-13.174-12.674-12.673-12.554-28.826.12-16.152 12.794-28.826l33-35q12.913-12.674 30.454-12.674t30.163 12.847q12.709 12.846 12.328 30.826-.38 17.98-13.054 30.653ZM262.63-203.978l-32 34q-12.913 12.674-30.454 12.674t-30.163-12.847q-12.709-12.846-12.328-30.826.38-17.98 13.054-30.653l33.239-31q12.913-12.674 29.565-12.174 16.653.5 29.327 13.174 12.674 12.673 12.554 28.826-.12 16.152-12.794 28.826Zm466.74 33.239-32-33.239q-12.674-12.913-12.174-29.565.5-16.653 13.174-29.327 12.673-12.674 28.826-13.054 16.152-.38 28.826 12.294l35 33q12.674 12.913 12.674 30.454t-12.847 30.163q-12.846 12.709-30.826 12.328-17.98-.38-30.653-13.054ZM203.978-697.37l-34-33q-12.674-12.913-13.174-29.945-.5-17.033 12.174-29.707t31.326-13.293q18.653-.62 31.326 13.054l32 34.239q11.674 12.913 11.174 29.565-.5 16.653-13.174 29.327-12.673 12.674-28.826 12.554-16.152-.12-28.826-12.794ZM480-240q-100 0-170-70t-70-170q0-100 70-170t170-70q100 0 170 70t70 170q0 100-70 170t-170 70Zm-.247-82q65.703 0 111.475-46.272Q637-414.544 637-480.247t-45.525-111.228Q545.95-637 480.247-637t-111.475 45.525Q323-545.95 323-480.247t45.525 111.975Q414.05-322 479.753-322ZM481-481Z"/></svg></span>
+      <span class="dark-mode-icon"><svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20"><path d="M480.239-116.413q-152.63 0-258.228-105.478Q116.413-327.37 116.413-480q0-130.935 77.739-227.435t206.304-125.043q43.022-9.631 63.87 10.869t3.478 62.805q-8.891 22.043-14.315 44.463-5.424 22.42-5.424 46.689 0 91.694 64.326 155.879 64.325 64.186 156.218 64.186 24.369 0 46.978-4.946 22.609-4.945 44.413-14.076 42.826-17.369 62.967 1.142 20.142 18.511 10.511 61.054Q807.174-280 712.63-198.206q-94.543 81.793-232.391 81.793Zm0-95q79.783 0 143.337-40.217 63.554-40.218 95.793-108.283-15.608 4.044-31.097 5.326-15.49 1.283-31.859.805-123.706-4.066-210.777-90.539-87.071-86.473-91.614-212.092-.24-16.369.923-31.978 1.164-15.609 5.446-30.978-67.826 32.478-108.282 96.152Q211.652-559.543 211.652-480q0 111.929 78.329 190.258 78.329 78.329 190.258 78.329ZM466.13-465.891Z"/></svg></span>
+    </a>
+    
+      <a id="nav-rss-link" class="nav-icon mobile-hide" href="/atom.xml" title="RSS 订阅">
+        <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20"><path d="M198-120q-25.846 0-44.23-18.384-18.384-18.385-18.384-44.23 0-25.846 18.384-44.23 18.384-18.385 44.23-18.385 25.846 0 44.23 18.385 18.384 18.384 18.384 44.23 0 25.845-18.384 44.23Q223.846-120 198-120Zm538.385 0q-18.846 0-32.923-13.769-14.076-13.769-15.922-33.23-8.692-100.616-51.077-188.654-42.385-88.039-109.885-155.539-67.5-67.501-155.539-109.885Q283-663.462 182.385-672.154q-19.461-1.846-33.23-16.23-13.769-14.385-13.769-33.846t14.076-32.922q14.077-13.461 32.923-12.23 120.076 8.692 226.038 58.768 105.961 50.077 185.73 129.846 79.769 79.769 129.846 185.731 50.077 105.961 58.769 226.038 1.231 18.846-12.538 32.922Q756.461-120 736.385-120Zm-252 0q-18.231 0-32.423-13.461t-18.653-33.538Q418.155-264.23 348.886-333.5q-69.27-69.27-166.501-84.423-20.077-4.462-33.538-18.961-13.461-14.5-13.461-33.346 0-19.076 13.884-33.23 13.884-14.153 33.115-10.922 136.769 15.384 234.384 112.999 97.615 97.615 112.999 234.384 3.231 19.23-10.538 33.115Q505.461-120 484.385-120Z"/></svg>
+      </a>
+    
+    <div id="nav-menu-btn" class="nav-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20"><path d="M177.37-252.282q-17.453 0-29.477-11.964-12.024-11.963-12.024-29.326t12.024-29.537q12.024-12.174 29.477-12.174h605.26q17.453 0 29.477 11.964 12.024 11.963 12.024 29.326t-12.024 29.537q-12.024 12.174-29.477 12.174H177.37Zm0-186.218q-17.453 0-29.477-11.963-12.024-11.964-12.024-29.326 0-17.363 12.024-29.537T177.37-521.5h605.26q17.453 0 29.477 11.963 12.024 11.964 12.024 29.326 0 17.363-12.024 29.537T782.63-438.5H177.37Zm0-186.217q-17.453 0-29.477-11.964-12.024-11.963-12.024-29.326t12.024-29.537q12.024-12.174 29.477-12.174h605.26q17.453 0 29.477 11.964 12.024 11.963 12.024 29.326t-12.024 29.537q-12.024 12.174-29.477 12.174H177.37Z"/></svg>
+    </div>
+  </nav>
+</navbar>
+<div id="nav-dropdown" class="hidden">
+  <div id="dropdown-link-list">
+    
+      <a class="nav-dropdown-link" href="/">Home</a>
+    
+      <a class="nav-dropdown-link" href="/archives">Archives</a>
+    
+      <a class="nav-dropdown-link" href="/about">About</a>
+    
+    
+      <a class="nav-dropdown-link" href="/atom.xml" title="RSS 订阅">RSS</a>
+     
+    </div>
+</div>
+<script>
+  let dropdownBtn = document.getElementById("nav-menu-btn");
+  let dropdownEle = document.getElementById("nav-dropdown");
+  dropdownBtn.onclick = function() {
+    dropdownEle.classList.toggle("hidden");
+  }
+</script>
+    </div>
+    <div id="sidebar-wrapper">
+      <sidebar id="sidebar">
+  
+    <div class="widget-wrap">
+  <div class="info-card">
+    <div class="avatar">
+      
+        <image src=/images/avatar.jpg></image>
+      
+      <div class="img-dim"></div>
+    </div>
+    <div class="info">
+      <div class="username">迪多 </div>
+      <div class="dot"></div>
+      <div class="subtitle">枝江月亮，将我照亮；<br>枝江太阳，暖我心房。 </div>
+      <div class="link-list">
+        
+          <a class="link-btn" target="_blank" rel="noopener" href="https://twitter.com" title="Twitter"><i class="fa-brands fa-twitter"></i></a>
+        
+          <a class="link-btn" target="_blank" rel="noopener" href="https://store.steampowered.com" title="Steam"><i class="fa-brands fa-steam"></i></a>
+        
+          <a class="link-btn" target="_blank" rel="noopener" href="https://github.com" title="GitHub"><i class="fa-brands fa-github"></i></a>
+         
+      </div>  
+    </div>
+  </div>
+</div>
+
+  
+    
+  <div class="widget-wrap">
+    <div class="widget">
+      <h3 class="widget-title">最新文章</h3>
+      <ul>
+        
+          <a class="recent-link" href="/2026/11/04/Isabelle2Cangjie-notes-on-Isabelle2Go/" title="对照 Isabelle2Go：Isabelle2Cangjie 的数据类型和目标语言子集" >
+            <div class="recent-link-text">
+              对照 Isabelle2Go：Isabelle2Cangjie 的数据类型和目标语言子集
+            </div>
+          </a>
+        
+          <a class="recent-link" href="/2026/11/01/Isabelle2CPP-stack-safe-code-generation/" title="Isabelle2CPP：从爆栈问题到递归转循环的一周实验" >
+            <div class="recent-link-text">
+              Isabelle2CPP：从爆栈问题到递归转循环的一周实验
+            </div>
+          </a>
+        
+          <a class="recent-link" href="/2026/09/08/2019-01-%E4%B8%AD%E6%96%87%E5%88%86%E8%AF%8D%E5%8D%81%E5%B9%B4%E5%8F%88%E5%9B%9E%E9%A1%BE2007-2017/" title="中文分词十年又回顾: 2007-2017" >
+            <div class="recent-link-text">
+              中文分词十年又回顾: 2007-2017
+            </div>
+          </a>
+        
+          <a class="recent-link" href="/2026/09/08/2024-05-ChatIE%20Zero-Shot%20Information%20Extraction%20via%20Chatting%20with%20ChatGPT/" title="ChatIE: Zero-Shot Information Extraction via Chatting with ChatGPT" >
+            <div class="recent-link-text">
+              ChatIE: Zero-Shot Information Extraction via Chatting with ChatGPT
+            </div>
+          </a>
+        
+          <a class="recent-link" href="/2026/09/08/2023-05-Aligning%20Instruction%20Tasks%20Unlocks%20Large%20Language%20Models%20%20as%20Zero-Shot%20Relation%20Extractors/" title="Aligning Instruction Tasks Unlocks Large Language Models as Zero-Shot Relation Extractors" >
+            <div class="recent-link-text">
+              Aligning Instruction Tasks Unlocks Large Language Models as Zero-Shot Relation Extractors
+            </div>
+          </a>
+        
+      </ul>
+    </div>
+  </div>
+
+  
+  <div class="sticky">
+    
+      
+
+
+  <div class="widget-wrap">
+    <div class="widget">
+      <h3 class="widget-title">分类</h3>
+      <div class="category-box">
+            <a class="category-link" href="/categories/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">
+                学习笔记
+                <div class="category-count">31</div>
+            </a>
+        
+            <a class="category-link" href="/categories/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/">
+                个人博客
+                <div class="category-count">1</div>
+            </a>
+        
+            <a class="category-link" href="/categories/%E8%AE%BA%E6%96%87%E6%89%B9%E5%88%A4/">
+                论文批判
+                <div class="category-count">1</div>
+            </a>
+        
+            <a class="category-link" href="/categories/%E7%95%99%E6%A1%A3/">
+                留档
+                <div class="category-count">1</div>
+            </a>
+        
+            <a class="category-link" href="/categories/NLP/">
+                NLP
+                <div class="category-count">11</div>
+            </a>
+        </div>
+    </div>
+  </div>
+
+
+    
+      
+  <div class="widget-wrap">
+    <div class="widget">
+      <h3 class="widget-title">标签</h3>
+      <ul class="widget-tag-list" itemprop="keywords"><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/AC%E8%87%AA%E5%8A%A8%E6%9C%BA/" rel="tag">AC自动机</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/Agent/" rel="tag">Agent</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/C/" rel="tag">C++</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/Isabelle/" rel="tag">Isabelle</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/NLP/" rel="tag">NLP</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/PMI/" rel="tag">PMI</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/Self-Instruct/" rel="tag">Self-Instruct</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/Transformer/" rel="tag">Transformer</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/agent/" rel="tag">agent</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%B8%AD%E6%96%87%E5%88%86%E8%AF%8D/" rel="tag">中文分词</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%BA%8B%E4%BB%B6%E6%8A%BD%E5%8F%96/" rel="tag">事件抽取</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%BB%93%E9%A2%89/" rel="tag">仓颉</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%BB%A3%E7%A0%81%E7%94%9F%E6%88%90/" rel="tag">代码生成</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%BD%8E%E8%B5%84%E6%BA%90%E5%AD%A6%E4%B9%A0/" rel="tag">低资源学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E4%BF%A1%E6%81%AF%E6%8A%BD%E5%8F%96/" rel="tag">信息抽取</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%85%A8%E8%AF%8D%E6%8E%A9%E7%A0%81/" rel="tag">全词掩码</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%85%B3%E7%B3%BB%E6%8A%BD%E5%8F%96/" rel="tag">关系抽取</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%90%88%E6%88%90%E6%95%B0%E6%8D%AE/" rel="tag">合成数据</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%91%BD%E5%90%8D%E5%AE%9E%E4%BD%93%E8%AF%86%E5%88%AB/" rel="tag">命名实体识别</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B/" rel="tag">大语言模型</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E5%AD%97%E7%AC%A6%E7%BA%A7%E5%BB%BA%E6%A8%A1/" rel="tag">字符级建模</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%80%9D%E7%BB%B4%E9%93%BE/" rel="tag">思维链</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%8C%87%E4%BB%A4%E5%BE%AE%E8%B0%83/" rel="tag">指令微调</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%97%A0%E5%88%86%E8%AF%8D%E5%99%A8/" rel="tag">无分词器</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" rel="tag">机器学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E4%B8%8A%E4%B8%8B%E6%96%87%E5%AD%A6%E4%B9%A0/" rel="tag">检索增强上下文学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%B5%8B%E8%AF%95/" rel="tag">测试</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/" rel="tag">深度学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E6%B8%90%E8%BF%9B%E5%BC%8F%E8%AE%AD%E7%BB%83/" rel="tag">渐进式训练</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E7%94%9F%E7%89%A9%E5%8C%BB%E5%AD%A6NLP/" rel="tag">生物医学NLP</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1/" rel="tag">知识图谱</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1%E8%A1%A5%E5%85%A8/" rel="tag">知识图谱补全</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E7%BB%BC%E8%BF%B0/" rel="tag">综述</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E8%87%AA%E6%88%91%E5%AF%B9%E9%BD%90/" rel="tag">自我对齐</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E9%9B%B6%E6%A0%B7%E6%9C%AC%E5%AD%A6%E4%B9%A0/" rel="tag">零样本学习</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E9%A2%84%E8%AE%AD%E7%BB%83/" rel="tag">预训练</a></li><li class="widget-tag-list-item"><a class="widget-tag-list-link" href="/tags/%E9%A2%86%E5%9F%9F%E9%A2%84%E8%AE%AD%E7%BB%83/" rel="tag">领域预训练</a></li></ul>
+    </div>
+  </div>
+
+
+    
+  </div>
+</sidebar>
+    </div>
+    <div id="content-body">
+       
+
+
+<article id="post-Isabelle2Cangjie-notes-on-Isabelle2Go" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  
+    
+   
+  <div class="article-inner">
+    <div class="article-main">
+      <header class="article-header">
+        
+<div class="main-title-bar">
+  <div class="main-title-dot"></div>
+  
+    
+      <h1 class="p-name article-title" itemprop="headline name">
+        对照 Isabelle2Go：Isabelle2Cangjie 的数据类型和目标语言子集
+      </h1>
+    
+  
+</div>
+
+        <div class='meta-info-bar'>
+          <div class="meta-info">
+  <time class="dt-published" datetime="2026-11-03T16:00:00.000Z" itemprop="datePublished">2026-11-04</time>
+</div>
+          <div class="need-seperator meta-info">
+            <div class="meta-cate-flex">
+  
+    <a class="meta-cate-link" href="/categories/NLP/">NLP</a>><a class="meta-cate-link" href="/categories/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/">个人博客</a>><a class="meta-cate-link" href="/categories/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">学习笔记</a>><a class="meta-cate-link" href="/categories/%E7%95%99%E6%A1%A3/">留档</a>><a class="meta-cate-link" href="/categories/%E8%AE%BA%E6%96%87%E6%89%B9%E5%88%A4/">论文批判</a>
+  
+</div>
+  
+          </div>
+          <div class="wordcount need-seperator meta-info">
+            7.2k 词 
+          </div>
+        </div>
+        
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Isabelle/" rel="tag">Isabelle</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E4%BB%93%E9%A2%89/" rel="tag">仓颉</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E4%BB%A3%E7%A0%81%E7%94%9F%E6%88%90/" rel="tag">代码生成</a></li></ul>
+
+      </header>
+      <div class="e-content article-entry" itemprop="articleBody">
+        
+          <p>我现在考虑用Isabelle2GO这篇论文作为模板，来对应我们Isabelle2cangjie应该有的基本功能。</p>
+<h2 id="Isabelle-的树在仓颉里怎么表示？"><a href="#Isabelle-的树在仓颉里怎么表示？" class="headerlink" title="Isabelle 的树在仓颉里怎么表示？"></a>Isabelle 的树在仓颉里怎么表示？</h2><p>对于Isabelle2GO：<br>技术问题：代数数据类型（ADT）<br>作者的解决方案：使用GO的struct和interface模拟<br>目前我们的Isabelle2Cangjie是使用什么进行模拟的呢？</p>
+<p>目前Isabelle2Cangjie使用仓颉原生的带参数enum表示ADT，并用match解构和匹配。<br>即我们将Isabelle ADT映射到仓颉原生枚举，而不是用struct/interface模拟ADT。</p>
+<ol>
+<li>我们现在具体怎么做？<br>项目中Isabelle树的定义是：</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">datatype tree = Leaf int | Fork tree tree</span><br></pre></td></tr></table></figure>
+<p>当前实际生成：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">enum D0&#123;</span><br><span class="line">	K0_0(BigInt)</span><br><span class="line">    |	K0_1(D0,D0)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>所以我们现在的表示更加接近Isabelle2Rust：利用目标语言自身的ADT能力。<br>但是我们现在不支持’a的泛型，面对不同类型，我们会直接生成独立枚举。而C++后端会生成模板参数，Rust后端也保留泛型参数。<br>并且我们Isabelle原生的构造器名字没有被传入进来啊，我尝试在接下来进行一下改进吧。</p>
+<h3 id="保留可读、稳定的类型名和构造器名"><a href="#保留可读、稳定的类型名和构造器名" class="headerlink" title="保留可读、稳定的类型名和构造器名"></a>保留可读、稳定的类型名和构造器名</h3><p>我们要做的第一项改进是：保留可读、稳定的类型名和构造器名<br>这标志着我们要解决同名冲突，合法标识符，具体类型实例，名称稳定性和统一引用等问题</p>
+<p>已解决：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">enum T_Mirror__tree &#123;</span><br><span class="line">    C_Mirror__tree__Leaf(BigInt)</span><br><span class="line">  | C_Mirror__tree__Fork(T_Mirror__tree, T_Mirror__tree)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>T代表数据类型，C代表构造器，Mirror是theory的名字。<br>同时我们还发现我们现在的函数也是自己分配名字的，而不是使用Isabelle的名字，这里以后可以进行改进。</p>
+<h3 id="相互递归和嵌套递归"><a href="#相互递归和嵌套递归" class="headerlink" title="相互递归和嵌套递归"></a>相互递归和嵌套递归</h3><p>我们要做的第二项改进是：相互递归和嵌套递归。<br>其实在我目前的阅读中，我还不知道为什么要进行这个改进，这里我们先不去究其原因。</p>
+<ol>
+<li>我们现在支持的是直接递归：</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">datatype tree =</span><br><span class="line">    Leaf int</span><br><span class="line">  | Fork tree tree</span><br></pre></td></tr></table></figure>
+<p>即tree的构造器直接包含tree。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">tree → tree</span><br></pre></td></tr></table></figure>
+<ol>
+<li>相互递归：两个类型互相包含<br>例如把“树”和“森林”分开定义：</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">datatype tree =</span><br><span class="line">    Node int forest</span><br><span class="line">and forest =</span><br><span class="line">    Empty</span><br><span class="line">  | More tree forest</span><br></pre></td></tr></table></figure>
+<p>含义是：</p>
+<ul>
+<li>一棵树有一个整数，以及一片子树森林。</li>
+<li>一片森林可以为空，也可以由一棵树和剩余森林组成。</li>
+</ul>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">tree → forest → tree</span><br></pre></td></tr></table></figure>
+<ol>
+<li>嵌套递归：通过列表等类型间接包含自己</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">datatype rose =</span><br><span class="line">    Rose int &quot;rose list&quot;</span><br></pre></td></tr></table></figure>
+<p>这里的递归字段不是直接的 rose，而是 rose list，即树的列表：<br>注意，int list 本身不是这里说的嵌套递归；关键在于正在定义的类型，经由另一个类型再次出现。</p>
+<p>目前我们支持了有限具体类型实例的相互递归，以及经过列表的嵌套递归。</p>
+<h3 id="保留泛型参数"><a href="#保留泛型参数" class="headerlink" title="保留泛型参数"></a>保留泛型参数</h3><p>接下来我们要做的第三项改进就是保留泛型参数，让一个多态 ADT 生成一个通用仓颉类型。<br>目前 Isabelle 中：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">datatype &#x27;a slist = SNil | SCons &#x27;a &quot;&#x27;a slist&quot;</span><br></pre></td></tr></table></figure>
+<p>我们会按使用类型生成两个独立枚举，结构大致是：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">enum SList_Int &#123;</span><br><span class="line">    SNil | SCons(BigInt, SList_Int)</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">enum SList_Bool &#123;</span><br><span class="line">    SNil | SCons(Bool, SList_Bool)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>目标是生成类似下面的形式——这里省略完整命名前缀：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">enum SList&lt;T&gt; &#123;</span><br><span class="line">    SNil | SCons(T, SList&lt;T&gt;)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>我们现在已经实现了泛型ADT。</p>
+<h2 id="Thingol-是什么？"><a href="#Thingol-是什么？" class="headerlink" title="Thingol 是什么？"></a>Thingol 是什么？</h2><p>论文Isabelle2GO的论文提到，代码转换首先将程序翻译成一种称为Thingol的中间语言，所有目标语言共享这一中间表示。<br>Thingol是什么呢？ 是谁定义的吗？ 适合CPP/JAVA类似的一种语言吗？<br>还是像AST/json/csv之类的格式？</p>
+<p>Thingol是Isabelle代码生成器内部定义的一种”函数式中间语言“，在实现上以带类型的AST和声明依赖图存在。所以。”它是语言“和”它是一种AST可以同时成立“。<br>Thingol是Isabelle自身代码生成框架的一部分，并非Isabelle2Go作者新发明的。<br>其核心实现文件是src/Tools/Code/code_thingol.ML。<br>它主要通过Isabelle/ML的数据类型定义来描述程序，而不是用来供手写的文本语法，</p>
+<h3 id="浅嵌入思想到底指什么？"><a href="#浅嵌入思想到底指什么？" class="headerlink" title="浅嵌入思想到底指什么？"></a>浅嵌入思想到底指什么？</h3><p>在代码生成的最终阶段，系统通过浅嵌入原则转换为各个目标语言。<br>浅嵌入就是仅使用目标语言中明确定义的子集来表示源语言的各种构造，从而避免必须对目标语言的完整行为进行形式化描述这一难题。<br>这里我不是太懂啊，说的子集到底是谁的？这个意思是再说我们只要保证操作语义对应就行了吗？<br>就是说 我们只使用一部分GO的语法描述所有Isabelle的代码？<br>还是说我们要忽略一些GO语言的副作用，因为其在我们的受控范围内？<br>还有，我们原本谈的本来不就是Isabelle2Cangjie吗? 我们只要把Isabelle中的所有内容用cangjie表示出来就可以了吧，没有必要进行反向的，把Cangjie也找到全部在Isabelle中的对应。<br>浅嵌入思想到底指什么？</p>
+<p>Isabelle2Cangjie不需要给”整个仓颉语言“寻找Isabelle的对应物。需要处理的是我们支持的Isabelle程序，以及生成这些程序时，实际用到的cangjie构造。<br>对于Go论文来讲，它只需要能表达Thingol构造的Go片段，并将其称为Go的函数式子集。<br>即：我们使用Go的一部分语言能力，表达支持范围内的、可执行的Isabelle/HOL定义。<br>因为：Isabelle中任意逻辑命题，非构造性定义等，并不都能直接变成可执行程序。<br>浅嵌入的关键是：直接借用宿主语言的运算和执行机制，来实现被嵌入语言的构造。（宿主语言是Go，被嵌入语言是Thingol）<br>对于浅嵌入来说，源程序直接表示成宿主语言的函数、表达式。函数调用直接借用宿主语言的调用机制。<br>我们需要保证的是翻译前后的可观察行为对应，不要求每一步操作一一对应。<br>对于GO/Cangjie的副作用，如果没有使用的特性，可以不纳入模型；实际发生的副作用，必须说明为什么不影响对应关系。<br>例如，原列表不可变，目标实现却使用可变容器。这时我们就需要论证实现条件了。</p>
+<h3 id="限制源语言，还是适配目标语言？"><a href="#限制源语言，还是适配目标语言？" class="headerlink" title="限制源语言，还是适配目标语言？"></a>限制源语言，还是适配目标语言？</h3><p>Isabelle2GO的论文中提到，有两种技术路线。<br>一种是限制源语言，例如某些面向 C 语言的形式化工具，要求开发者在 Isabelle、F* 等环境中使用特定的受限编程方式，以便后续转换为 C。<br>第二种是适配目标语言，Isabelle2Go 希望尽可能保留 Isabelle 原有的函数式编程能力，通过代码生成后端解决语言差异，而不是要求开发者修改已有的 Isabelle 程序。</p>
+<h2 id="类型类和字典构造"><a href="#类型类和字典构造" class="headerlink" title="类型类和字典构造"></a>类型类和字典构造</h2><p>Isabelle2Go的论文中提到：<br>Thingol 还支持类型类（Type Classes），因此可以比较容易映射到Haskell 和 Scala，但是对于其他语言实现起来没有那么直接，因此需要采用一种称为”字典构造“的技术。<br>类型类：规定一类类型应当具备哪些能力，让同一段泛型代码能够使用这些能力。<br>这里的“类”，可以理解为“具备某种能力的一类类型”。</p>
+<p>我用自己的话理解一下类型类吧：<br>类型类相当于一个接口，如果一个类型属于某个类型类，其就必须实现该类型类中定义的方法。<br>举个例子，有一个类型类compare，加入这个类型类的类型，必须为自己的类型之间提供一个compare方法。<br>之后我们再定义一个通用函数，其要传入比较方法和待比较的值，就可以使用特定的compare方法进行比较了。此后，根据传入比较方法的不同，这个函数就能处理所有类型的比较了。</p>
+<p>Isabelle2GO解决类型类的方法是明确生成方法包，<br>Isabelle2Rust使用Rust的类型系统表达，<br>Isabelle2CPP没有实现一般的类型类支持翻译。</p>
+<p>Isabelle2Cangjie 已支持基于字典构造的类型类翻译，覆盖具体类型导出、实例操作、父类关系及条件实例；一般泛型导出尚未支持。</p>
+<h2 id="部分正确性和完全正确性"><a href="#部分正确性和完全正确性" class="headerlink" title="部分正确性和完全正确性"></a>部分正确性和完全正确性</h2><p>Thingol没有正式定义的形式语义，但是可以将其理解为一种高阶重写系统（Higher-Order Rewrite System），他为不同目标语言的语义提供了一种方便的抽象。<br>由于高阶重写系统没有规定特定的求值顺序（Evaluation Order），因此Isabelle的代码生成器无法保证完全正确性，只能保证部分正确性。</p>
+<p>部分正确性（Partial Correctness）：如果生成的程序正常终止，那么它的计算结果应当符合原始程序的语义。<br>完全正确性（Total Correctness）：不仅要求计算结果正确，还要求在原始程序应当终止的情况下，生成的程序也能终止。<br>即生成代码的计算结果正确，不等于生成代码在所有情况下都能保持原程序的终止行为。</p>
+<h2 id="目标语言子集"><a href="#目标语言子集" class="headerlink" title="目标语言子集"></a>目标语言子集</h2><p>Isabelle2GO的论文提到，Go语言的许多特性对代码生成器而言并不是必须的。<br>我们的设计原则是：只使用目标语言中代码生成所必需的特性，而不是试图利用目标语言的全部功能。目标语言的特性不必全部使用，但选定的语言子集应当足以表达所支持的 Thingol 程序。<br>所以说 也许我们需要定义一个明确的Cangjie目标语言子集（Target Fragment）。该子集应当仅包含那些与Isabelle现有的函数式代码生成目标语言。以及Thingol本身的特性高度契合的Cangjie语言功能。<br>并且Cangjie原生支持enum、match和Lambda等特性，因此可以更直接的表达Thingol的部分构造。<br>我觉得我们现在引入Cangjie目标子集还有点为时尚早，以后再说吧。</p>
+<p>接下来的内容是具体说明Isabelle2GO中，Go的具体的目标子集，即Go到底使用了其自身的什么性质来实现Isabelle代码的语义。<br>语法：<br>Isabelle2GO的代码生成器所使用的语法子集收到了轻量级泛型Go的启发，但是在一些重要方面存在差异：</p>
+<h3 id="顶层函数和方法"><a href="#顶层函数和方法" class="headerlink" title="顶层函数和方法"></a>顶层函数和方法</h3><ol>
+<li>不包含方法（Methods）。取而代之是使用普通的顶层函数（Top-level Fucntions）。<br>即作者将Thingol的函数转为Go代码的时候，不使用绑定到某个类型的方法，而是直接生成普通的顶层函数。<br>假如，Isabelle中定义了</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">definition add :: &quot;int ⇒ int ⇒ int&quot; where</span><br><span class="line">  &quot;add x y = x + y&quot;</span><br></pre></td></tr></table></figure>
+<p>我们使用普通顶层函数：</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">func</span> <span class="title">add</span><span class="params">(x <span class="type">int</span>, y <span class="type">int</span>)</span></span> <span class="type">int</span> &#123;</span><br><span class="line">    <span class="keyword">return</span> x + y</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>而不是方法：</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">type</span> Calculator <span class="keyword">struct</span>&#123;&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">func</span> <span class="params">(c Calculator)</span></span> add(x <span class="type">int</span>, y <span class="type">int</span>) <span class="type">int</span> &#123;</span><br><span class="line">    <span class="keyword">return</span> x + y</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<h3 id="表达式和语句"><a href="#表达式和语句" class="headerlink" title="表达式和语句"></a>表达式和语句</h3><ol>
+<li>保留表达式和语句的区别。<br>Go 在语法上严格区分表达式（Expression）和语句（Statement），而作者在设计 Isabelle2Go 的目标语言子集时，保留了这种区别。</li>
+</ol>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="number">1</span> + <span class="number">2</span></span><br><span class="line">x * <span class="number">3</span></span><br><span class="line">add(<span class="number">1</span>, <span class="number">2</span>)</span><br></pre></td></tr></table></figure>
+<p>这些都是表达式</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">x := <span class="number">10</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> x &gt; <span class="number">0</span> &#123;</span><br><span class="line">    fmt.Println(<span class="string">&quot;Positive&quot;</span>)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这些是语句<br>由于 Thingol 以表达式为核心，而 Go 的 if、switch 等控制结构属于语句，不能直接作为值使用，因此 Isabelle2Go 需要设计专门的转换规则，将 Thingol 中的相关表达式转换为合法的 Go 语句结构。<br>以这个语句为例子</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">definition max_num :: &quot;int ⇒ int ⇒ int&quot; where</span><br><span class="line">  &quot;max_num a b = (if a &gt; b then a else b)&quot;</span><br></pre></td></tr></table></figure>
+<p>这个if表达式在Isabelle里面属于表达式，而在GO里不被允许。</p>
+<h3 id="泛型约束"><a href="#泛型约束" class="headerlink" title="泛型约束"></a>泛型约束</h3><ol>
+<li>泛型约束仅支持 any。<br>例如，Go 中可以定义：</li>
+</ol>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">func</span> <span class="title">identity</span>[<span class="title">T</span> <span class="title">any</span>]<span class="params">(x T)</span></span> T &#123;</span><br><span class="line">    <span class="keyword">return</span> x</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这里的 T any 表示类型参数 T 可以接受任意类型。</p>
+<p>但如果 Isabelle 中存在类型类约束，例如：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">definition equal :: &quot;&#x27;a::equal ⇒ &#x27;a ⇒ bool&quot; where</span><br><span class="line">  &quot;equal x y = (x = y)&quot;</span><br></pre></td></tr></table></figure>
+<p>这里的 ‘a::equal 表示类型 ‘a 必须支持相等性比较。<br>Go 的 any 并不能直接表达这一要求。<br>因此，Isabelle2Go 采用两种机制：</p>
+<ul>
+<li>Go 泛型 T any：表示普通的多态类型。</li>
+<li>字典传递（Dictionary Passing）：处理 Isabelle 的类型类约束。<br>Isabelle2Go 使用 any 表示不受约束的泛型类型参数，而通过字典传递实现 Isabelle 的类型类操作。any 不承担类型类约束的表达职责，字典则负责提供类型类所要求的具体操作。</li>
+</ul>
+<ol>
+<li>使用现代 Go 的泛型语法。</li>
+</ol>
+<h3 id="Isabelle2Cangjie-要补充的三点"><a href="#Isabelle2Cangjie-要补充的三点" class="headerlink" title="Isabelle2Cangjie 要补充的三点"></a>Isabelle2Cangjie 要补充的三点</h3><p>我们接下来要对Isabelle2CAngjie补充一下三点：</p>
+<ol>
+<li><p>集中定义目标语法子集：我们要列清楚我们呢到底能生成哪些Cangjie代码。比如函数、闭包、模式匹配、泛型enum，类型类字典。我们呢要把现在的能力边界整理成一张明确的表单。</p>
+</li>
+<li><p>把“泛型数据”和“泛型函数”写清楚：现在可以生成通用的“列表类型”，但处理列表的函数仍要分别生成“整数版”“布尔版”。数据类型能共用，函数暂时还不能完全共用。</p>
+</li>
+<li><p>检查已有功能组合起来会不会出错：单独的模式匹配、闭包可能都能用，但“模式匹配返回一个函数”“把模式匹配结果直接作为参数”等组合，还需要专门核验。</p>
+</li>
+</ol>
+<h2 id="结构体和接口"><a href="#结构体和接口" class="headerlink" title="结构体和接口"></a>结构体和接口</h2><p>我把Isabelle2Go的Structure types相关内容给你，请你看看我们的Isabelle2Cangjie在这一方面实现的怎么样？有什么需要查漏补缺的地方吗？<br>这部分相当于是Go用来实现Isabelle2Go所使用的有限子集，我在这里给你让你进行参考，没有必要强制按照其的类似实现。</p>
+<p>对于GO的结构体类型来说，不能有多个构造器。即Go的struct不能直接表示Isabelle的代数数据类型。<br>我们Cangjie使用enum来定义ADT，没有这个问题。<br>Go：struct 本质上是积类型（Product Type），只能组合多个字段，不能直接定义具有多个备选构造器的和类型（Sum Type）。因此，Isabelle2Go 需要通过额外的编码机制来模拟。<br>Cangjie：enum 原生支持多个构造器，而且不同构造器可以携带不同类型的数据，因此能够直接表示 Thingol 中的和类型。</p>
+<p>核心能力已经实现，我们补齐了单构造子多字段（这种类型的值只有一种构造方式，但每个值里可以装好几项数据。）的定向回归。</p>
+<h3 id="Go-的接口类型"><a href="#Go-的接口类型" class="headerlink" title="Go 的接口类型"></a>Go 的接口类型</h3><p>关于Go的接口类型，当且仅当一个结构体实现的方法集合包含接口声明的所有方法时，该结构体的值才满足接口的要求。<br>Java通常要求一个类显式声明Implements某个接口，而Go不需要。<br>只要一个类型实现了接口要求的全部方法，就自动满足该接口（不需要进行显式声明）。</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">type</span> Animal <span class="keyword">interface</span> &#123;</span><br><span class="line">    Speak()</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">type</span> Dog <span class="keyword">struct</span> &#123;</span><br><span class="line">    Name <span class="type">string</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">func</span> <span class="params">(d Dog)</span></span> Speak() &#123;</span><br><span class="line">    fmt.Println(<span class="string">&quot;汪汪&quot;</span>)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>Isabelle2Go使用空接口来用于代码生成。<br>代数数据类型（§4.2）：利用空接口统一表示不同构造器对应的数据。<br>类型类（§4.5）：利用空接口辅助实现类型类字典的传递和使用</p>
+<p>我们目前使用仓颉的 enum 来表示 Thingol 的代数数据类型，是不是不一定需要像 Go 一样依靠空接口模拟多个构造器。<br>而且我们的类型类转换是不是已经做完了？</p>
+<p>三个值得查漏补缺的地方：</p>
+<ol>
+<li><p>把泛型边界写清除</p>
+</li>
+<li><p>单独列出非穷尽匹配</p>
+</li>
+<li><p>区分源端约束和后端容量限制</p>
+</li>
+</ol>
+<h2 id="函数、表达式和语句"><a href="#函数、表达式和语句" class="headerlink" title="函数、表达式和语句"></a>函数、表达式和语句</h2><ol>
+<li>Go的函数不支持多函数定义和参数模式匹配<br>例如 Isabelle 可以写：</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">fun length :: &quot;&#x27;a list ⇒ nat&quot; where</span><br><span class="line">  &quot;length [] = 0&quot;</span><br><span class="line">| &quot;length (x # xs) = 1 + length xs&quot;</span><br></pre></td></tr></table></figure>
+<p>而 Go 不能直接通过多个方程定义同一个函数。因此，Isabelle2Go 必须将这些方程整合到一个函数体中，通过条件分支等方式实现模式匹配。</p>
+<ol>
+<li>Go的返回值不等于元组，Go可以就直接进行多返回值。</li>
+</ol>
+<p>我记得咱们IsabelleCangjie对于函数的转换已经很完善了。<br>我记得我们之前在函数这里留了一个问题，就是咱们函数的命名好像是g1 g2这种，不包含Isabelle自身的命名信息，这里你觉得需要改进吗？</p>
+<p>已优化。</p>
+<h3 id="表达式："><a href="#表达式：" class="headerlink" title="表达式："></a>表达式：</h3><p>Isabelle2Cangjie的核心表达式已经有实现，也有组合验证。我们最值得补的是字段构造和投影的边界测试，以及把已有的record能力写清楚。<br>Cangjie的表达式和Go的表达式有很大的不同，这里不能完全参照。<br>目前没有要再优化的地方，补一组测试。</p>
+<h3 id="语句："><a href="#语句：" class="headerlink" title="语句："></a>语句：</h3><p>目前没有要再优化的地方，补一组测试。</p>
+<p>我觉得这一部分做完之后，你应该可以定义Cangjie的目标语言子集了。</p>
+
+        
+      </div>
+
+         
+    </div>
+    
+     
+  </div>
+  
+    
+<nav id="article-nav">
+  <a class="article-nav-btn left  disabled "
+     >
+    <i class="fa-solid fa-angle-left"></i>
+    <p class="title-text">
+        
+    </p>
+  </a>
+  <a class="article-nav-btn right "
+    
+      href="/2026/11/01/Isabelle2CPP-stack-safe-code-generation/"
+      title="Isabelle2CPP：从爆栈问题到递归转循环的一周实验"
+     >
+
+    <p class="title-text">
+      
+        Isabelle2CPP：从爆栈问题到递归转循环的一周实验
+        
+    </p>
+    <i class="fa-solid fa-angle-right"></i>
+  </a>
+</nav>
+
+
+  
+</article>
+
+
+
+
+
+
+    </div>
+    <div id="footer-wrapper">
+      <footer id="footer">
+  
+  <div id="footer-info" class="inner">
+    
+    &copy; 2026 迪多<br>
+    Powered by <a href="https://hexo.io/" target="_blank">Hexo</a> & Theme <a target="_blank" rel="noopener" href="https://github.com/saicaca/hexo-theme-vivia">Vivia</a>
+  </div>
+</footer>
+
+    </div>
+    <div class="back-to-top-wrapper">
+    <button id="back-to-top-btn" class="back-to-top-btn hide" onclick="topFunction()">
+        <i class="fa-solid fa-angle-up"></i>
+    </button>
+</div>
+
+<script>
+    function topFunction() {
+        window.scroll({ top: 0, behavior: 'smooth' });
+    }
+    let btn = document.getElementById('back-to-top-btn');
+    function scrollFunction() {
+        if (document.body.scrollTop > 600 || document.documentElement.scrollTop > 600) {
+            btn.classList.remove('hide')
+        } else {
+            btn.classList.add('hide')
+        }
+    }
+    window.onscroll = function() {
+        scrollFunction();
+    }
+</script>
+
+  </div>
+  <script src="/js/light-dark-switch.js"></script>
+</body>
+</html>
