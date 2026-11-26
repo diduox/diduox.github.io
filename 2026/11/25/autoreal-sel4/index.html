@@ -45,7 +45,7 @@
 <meta property="og:image" content="https://diduox.github.io/images/autoreal-sel4/image-20261124155809664.png">
 <meta property="og:image" content="https://diduox.github.io/images/autoreal-sel4/image-20261125115838941.png">
 <meta property="article:published_time" content="2026-11-25T04:00:00.000Z">
-<meta property="article:modified_time" content="2026-11-25T08:40:46.210Z">
+<meta property="article:modified_time" content="2026-11-26T07:09:12.431Z">
 <meta property="article:author" content="迪多">
 <meta property="article:tag" content="深度学习">
 <meta name="twitter:card" content="summary">
@@ -290,7 +290,7 @@
   
           </div>
           <div class="wordcount need-seperator meta-info">
-            3.3k 词 
+            4.3k 词 
           </div>
         </div>
         
@@ -314,7 +314,7 @@
 </ul>
 <h2 id="2-背景"><a href="#2-背景" class="headerlink" title="2. 背景"></a>2. 背景</h2><p><img src="/images/autoreal-sel4/image-20261124151601398.png" alt="image-20261124151601398" style="zoom:25%;" /></p>
 <p><img src="/images/autoreal-sel4/image-20261124153954411.png" alt="image-20261124153954411" style="zoom:25%;" /></p>
-<p>哇，这个训练过程写得寄吧都不是，一点看不懂啊。看看能不能自己 train 一个小的试试。</p>
+<p>读到这里，我还没弄清楚训练的具体过程，想自己训练一个小模型试试。</p>
 <h2 id="3-方法论"><a href="#3-方法论" class="headerlink" title="3. 方法论"></a>3. 方法论</h2><h3 id="3-1-概要"><a href="#3-1-概要" class="headerlink" title="3.1 概要"></a>3.1 概要</h3><p>一共四个阶段：</p>
 <ol>
 <li><p><strong>CoT 证明数据构造</strong>。从现有的 seL4 证明寻找数据，并将其与证明的解释配对。</p>
@@ -370,10 +370,53 @@
 <p>在最新的 v3 版本中 AutoReal 已经支持自动检索上下文，但是现在其只发布了 v1 版本的论文。</p>
 <p>在最新版本的论文中，其使用 KNN 学习不同项目中的上下文分布特点，并结合目标定理名称线索和 KNN 记忆进行精确检索。</p>
 <p>然后对上下文进行补全、相关性排序、去冗余等，最终得到用于辅助证明的最优上下文列表。</p>
-<h2 id="4-用自己的小模型复现论文"><a href="#4-用自己的小模型复现论文" class="headerlink" title="4. 用自己的小模型复现论文"></a>4. 用自己的小模型复现论文</h2><p>先对齐一下思路，看看这个实验是不是在我掌控之下。</p>
-<h3 id="4-1-准备数据"><a href="#4-1-准备数据" class="headerlink" title="4.1 准备数据"></a>4.1 准备数据</h3><p>拿到 FVELER 数据集的 seL4 证明数据 → 使用脚本整理成 CoT generation 的输入格式 → 将提示词 + 其输入到 CoT generation 模型 → 得到输出作为训练资料</p>
-<h3 id="4-2-进行训练"><a href="#4-2-进行训练" class="headerlink" title="4.2 进行训练"></a>4.2 进行训练</h3><p>输入命题和相关上下文 → 产生结果（包含解释的） → 和正确结果对照</p>
-<h3 id="4-3-进行评估跑分"><a href="#4-3-进行评估跑分" class="headerlink" title="4.3 进行评估跑分"></a>4.3 进行评估跑分</h3>
+<h2 id="4-用-0-8B-模型复现-seL4-证明实验"><a href="#4-用-0-8B-模型复现-seL4-证明实验" class="headerlink" title="4. 用 0.8B 模型复现 seL4 证明实验"></a>4. 用 0.8B 模型复现 seL4 证明实验</h2><h3 id="4-1-数据与训练"><a href="#4-1-数据与训练" class="headerlink" title="4.1 数据与训练"></a>4.1 数据与训练</h3><p>我们希望模型根据定理和相关上下文生成完整的 Isabelle 证明，并把每一步的解释写进注释。准备数据时，先用脚本把 FVELER 数据集中的 seL4 证明整理成 CoT 生成模型的输入格式，再将数据和提示词一起交给模型，用生成的逐步解释构造训练样本。训练时，模型根据命题和上下文生成带解释的证明，再与参考结果对照。</p>
+<p>我们在一张 RTX 3060（6 GB）上对 <code>Qwen3.5-0.8B-Base</code> 做了 LoRA 微调。第一阶段用 500 道引理训练 3 轮。第二阶段加入 1,000 道新证明继续训练，并用 96 道简单策略题补强。两个阶段合计使用约 1,500 道主要训练题，其中只有最初的 500 道完整训练了 3 轮。</p>
+<h3 id="4-2-开发题与正式测试"><a href="#4-2-开发题与正式测试" class="headerlink" title="4.2 开发题与正式测试"></a>4.2 开发题与正式测试</h3><p>在 4 道独立的 seL4 开发题上，模型生成过一份通过 Isabelle 检查的证明。正式测试使用作者 <code>testing_data.json</code> 中的全部 105 道 <code>Syscall_AI</code> 引理，沿用作者的系统提示词、定理、初始证明状态和相关上下文。每题尝试 5 次，共生成 525 份回答，<strong>最终解出 0/105 道题</strong>。</p>
+<p><strong>525 份回答全部在第一个 Isabelle 命令片段处解析失败。</strong> 检查器因此还没有机会判断证明策略是否正确。模型常常先用英文复述题意，或以 <code>&lt;think&gt;</code> 开始讲解。有一道题，作者的证明只有一行 <code>by (simp add: ...)</code>，模型却开始讨论 Lean 和归纳法。另有 356 份回答达到了本地设置的 384 token 输出上限。</p>
+<h3 id="4-3-与论文结果对照"><a href="#4-3-与论文结果对照" class="headerlink" title="4.3 与论文结果对照"></a>4.3 与论文结果对照</h3><p>下表按题集和每题尝试次数列出结果。每题只要有一次证明通过 Isabelle 检查，就算解出。</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>题集</th>
+<th style="text-align:right">每题最多尝试</th>
+<th style="text-align:right">解题结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本次微调的 0.8B 模型</td>
+<td>Syscall_AI（105 道）</td>
+<td style="text-align:right">5 次</td>
+<td style="text-align:right">0/105</td>
+</tr>
+<tr>
+<td>论文的 7B 模型</td>
+<td>Syscall_AI（105 道）</td>
+<td style="text-align:right">256 次</td>
+<td style="text-align:right">57/105（54.29%）</td>
+</tr>
+<tr>
+<td>论文的 7B 模型</td>
+<td>全部 seL4 测试题（660 道）</td>
+<td style="text-align:right">5 次</td>
+<td style="text-align:right">37.12%</td>
+</tr>
+<tr>
+<td>论文的 7B 模型</td>
+<td>全部 seL4 测试题（660 道）</td>
+<td style="text-align:right">256 次</td>
+<td style="text-align:right">51.67%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>论文没有单独公布 7B 模型在 Syscall_AI 上每题尝试 5 次的成绩。我们对齐了题目和上下文，但现有数据不足以计算两个模型在同一题集、同一尝试预算下的成功率差距。</p>
+<h3 id="4-4-复盘"><a href="#4-4-复盘" class="headerlink" title="4.4 复盘"></a>4.4 复盘</h3><p>这次实验跑通了从小模型微调到 seL4 验证的流程。模型有时能写对简单证明，但换成作者的完整提示词后，就容易从写证明转向讲解题目。<strong>目前最直接的证据指向输出格式：模型没能稳定生成 Isabelle 可以解析的脚本。</strong> 模型容量、训练数据的规模与覆盖面，以及训练和测试提示格式的差异，也都可能影响结果。</p>
+<p>下一步，我想先用与测试一致的提示结构训练，在独立开发题上观察模型能否稳定生成可解析的脚本，再比较指令微调底模和 Base 底模遵循要求的表现。等脚本能可靠地进入 Isabelle 检查，再分析哪些题真正卡在证明推理上。</p>
+
         
       </div>
 
