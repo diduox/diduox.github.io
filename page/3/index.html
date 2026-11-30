@@ -160,6 +160,12 @@
       <h3 class="widget-title">最新文章</h3>
       <ul>
         
+          <a class="recent-link" href="/2026/11/30/autoreal-slides/" title="AutoReal 论文分享：用大语言模型证明 seL4 定理" >
+            <div class="recent-link-text">
+              AutoReal 论文分享：用大语言模型证明 seL4 定理
+            </div>
+          </a>
+        
           <a class="recent-link" href="/2026/11/25/autoreal-sel4/" title="Towards Real-World Industrial-Scale Verification: LLM-Driven Theorem Proving on seL4" >
             <div class="recent-link-text">
               Towards Real-World Industrial-Scale Verification: LLM-Driven Theorem Proving on seL4
@@ -184,12 +190,6 @@
             </div>
           </a>
         
-          <a class="recent-link" href="/2026/09/08/2024-05-ChatIE%20Zero-Shot%20Information%20Extraction%20via%20Chatting%20with%20ChatGPT/" title="ChatIE: Zero-Shot Information Extraction via Chatting with ChatGPT" >
-            <div class="recent-link-text">
-              ChatIE: Zero-Shot Information Extraction via Chatting with ChatGPT
-            </div>
-          </a>
-        
       </ul>
     </div>
   </div>
@@ -206,7 +206,7 @@
       <div class="category-box">
             <a class="category-link" href="/categories/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">
                 学习笔记
-                <div class="category-count">32</div>
+                <div class="category-count">33</div>
             </a>
         
             <a class="category-link" href="/categories/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/">
@@ -249,6 +249,90 @@
     </div>
     <div id="content-body">
       
+   
+
+
+<article id="post-[3]GPT论文笔记" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+   
+  <div class="article-inner">
+    <div class="article-main">
+      <header class="article-header">
+        
+<div class="main-title-bar">
+  <div class="main-title-dot"></div>
+  
+    
+      <h1 itemprop="name">
+        <a class="p-name article-title" href="/2026/03/23/%5B3%5DGPT%E8%AE%BA%E6%96%87%E7%AC%94%E8%AE%B0/">[03]GPT论文笔记</a>
+      </h1>
+    
+  
+</div>
+
+        <div class='meta-info-bar'>
+          <div class="meta-info">
+  <time class="dt-published" datetime="2026-03-23T11:36:36.000Z" itemprop="datePublished">2026-03-23</time>
+</div>
+          <div class="need-seperator meta-info">
+            <div class="meta-cate-flex">
+  
+    <a class="meta-cate-link" href="/categories/NLP/">NLP</a>><a class="meta-cate-link" href="/categories/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/">个人博客</a>><a class="meta-cate-link" href="/categories/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">学习笔记</a>><a class="meta-cate-link" href="/categories/%E7%95%99%E6%A1%A3/">留档</a>><a class="meta-cate-link" href="/categories/%E8%AE%BA%E6%96%87%E6%89%B9%E5%88%A4/">论文批判</a>
+  
+</div>
+  
+          </div>
+          <div class="wordcount need-seperator meta-info">
+            2.3k 词 
+          </div>
+        </div>
+        
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" rel="tag">机器学习</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/" rel="tag">深度学习</a></li></ul>
+
+      </header>
+      <div class="e-content article-entry" itemprop="articleBody">
+        
+          <div class="truncate-text">
+            
+              Abstract虽然无标签文本语料丰富，但是用与具体任务的有标签语料很少。
+用无标签文本预训练模型，之后再使用有标签文本进行微调，效果很好。（这不是就是BERT吗？虽然BERT是后发的论文）
+我们这样得出来的模型，比那些专门为任务而设计结构的模型表现得还要好。
+ConclusionGPT通过生成式预训练和判别式微调，使与任务无关的模型有了强大能力以及世界知识，并且能处理长距离依赖。
+无监督训练很有前途，使用无监督训练实现显著的性能提升是可能的。
+Introduction从原始文本进行学习对于减轻监督学习的依赖至关重要，此外，即使在有充足监督数据的情况下，使用无监督学习也能显著提升性能。（例如自己学习的Embeddings）
+从未标注文本中获得超越词级别的信息有两个挑战：
+1.不知道使用什么任务对模型进行预训练。（BERT中是NSP和填空）
+2.不知道怎么把训练好的模型迁移到下游任务中。
+在GPT中，我们使用半监督方法，先无监督预训练模型，再有监督运用到下游任务上。
+GPT用Transformer架构，因为其能记住并利用很远的信息(自注意力机制)，迁移性能好。
+结果是GPT表现很好...
+            
+          </div>
+        
+      </div>
+
+         
+    </div>
+    
+     
+    <a class="right-panel  non-pic  "
+      
+      href="/2026/03/23/%5B3%5DGPT%E8%AE%BA%E6%96%87%E7%AC%94%E8%AE%B0/" 
+    >
+       
+      <i class="fa-solid fa-angle-right non-pic"></i>
+       
+    </a>
+     
+  </div>
+  
+</article>
+
+
+
+
+
+
+
    
 
 
@@ -1003,98 +1087,6 @@ Domain Adaptation
     <a class="right-panel  non-pic  "
       
       href="/2025/11/07/%E6%A6%82%E8%BF%B0%E9%A2%86%E5%9F%9F%E8%87%AA%E9%80%82%E5%BA%94%EF%BC%88Domain%20Adaptation%EF%BC%89/" 
-    >
-       
-      <i class="fa-solid fa-angle-right non-pic"></i>
-       
-    </a>
-     
-  </div>
-  
-</article>
-
-
-
-
-
-
-
-   
-
-
-<article id="post-机器学习的可解释性" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-   
-  <div class="article-inner">
-    <div class="article-main">
-      <header class="article-header">
-        
-<div class="main-title-bar">
-  <div class="main-title-dot"></div>
-  
-    
-      <h1 itemprop="name">
-        <a class="p-name article-title" href="/2025/11/07/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0%E7%9A%84%E5%8F%AF%E8%A7%A3%E9%87%8A%E6%80%A7/">机器学习的可解释性</a>
-      </h1>
-    
-  
-</div>
-
-        <div class='meta-info-bar'>
-          <div class="meta-info">
-  <time class="dt-published" datetime="2025-11-07T06:19:19.000Z" itemprop="datePublished">2025-11-07</time>
-</div>
-          <div class="need-seperator meta-info">
-            <div class="meta-cate-flex">
-  
-    <a class="meta-cate-link" href="/categories/NLP/">NLP</a>><a class="meta-cate-link" href="/categories/%E4%B8%AA%E4%BA%BA%E5%8D%9A%E5%AE%A2/">个人博客</a>><a class="meta-cate-link" href="/categories/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">学习笔记</a>><a class="meta-cate-link" href="/categories/%E7%95%99%E6%A1%A3/">留档</a>><a class="meta-cate-link" href="/categories/%E8%AE%BA%E6%96%87%E6%89%B9%E5%88%A4/">论文批判</a>
-  
-</div>
-  
-          </div>
-          <div class="wordcount need-seperator meta-info">
-            3.1k 词 
-          </div>
-        </div>
-        
-  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/" rel="tag">深度学习</a></li></ul>
-
-      </header>
-      <div class="e-content article-entry" itemprop="articleBody">
-        
-          <div class="truncate-text">
-            
-              我们需要机器给我们其得到答案的理由。
-就算机器得到正确的答案，也不代表机器真的很聪明。
-在很多真实的应用中，可解释性的模型往往是必须的。
-
-法律要求贷款发放方对模型的行为进行解释。 
-医疗诊断模型对人类的生命负责。他可以是一个黑盒吗？
-如果在法庭上使用模型，我们必须确保该模型没有种族歧视
-如果一辆自动驾驶汽车突然出现异常行为，我们需要解释原因。
-
-我们也可以用更有效率的方法优化我们的模型，基于其可解释性。
-可解释性与模型能力
-其他线性的机器学习的模型，虽然容易被解释，但是效果并没有那么好。
-深度学习的模型的效果优于线性的机器学习，但是其不可解释。
-决策树即可解释，强度还高，是不是一个好的选择呢？
-决策树的power强于线性模型，相较于深度学习，其又具有可解释性。
-但其实决策树也有可能会变得很复杂，我们不是只使用一棵决策树，我们实际使用的技术叫Random Forest，其是很多棵决策树共同作用的结果。
-可解释机器学习的目标
-我们并不完全知道人脑的构造，但是我们能够相信来自另一个人所做出的决断。
-什么是好的解释：人们能够接受的explanation就是好的explanation。
-...
-            
-          </div>
-        
-      </div>
-
-         
-    </div>
-    
-     
-    <a class="right-panel  non-pic  "
-      
-      href="/2025/11/07/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0%E7%9A%84%E5%8F%AF%E8%A7%A3%E9%87%8A%E6%80%A7/" 
     >
        
       <i class="fa-solid fa-angle-right non-pic"></i>
